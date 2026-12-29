@@ -15,34 +15,57 @@ body:has(.lesson-view) .topbar{display:none}main.lesson-view{width:100%;max-widt
 .tool.highlight::after{content:"";position:absolute;inset:-1.4453125cqw;border:.390625cqw solid #50d9ff;border-radius:50%;box-shadow:0 0 1cqw #50d9ff88;pointer-events:none}
 .desktop .reveal{position:absolute;bottom:10%;left:50%;transform:translateX(-50%);width:46%;min-height:0;height:6.6cqw;padding:.5cqw 1cqw;font-size:clamp(12px,1.95cqw,25px);white-space:nowrap;background:#17334f;color:#fff;border:3px solid var(--gold)}
 .done{max-width:680px;margin:5vh auto;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:32px;display:grid;gap:18px}.done .check{font-size:2rem;color:#bce6c4}footer{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:8px clamp(12px,3vw,48px);font-size:.72rem;color:#bdcee2}footer button.text-link{font-weight:600;min-height:40px;background:transparent;border:0;text-decoration:underline;padding:6px 10px}body:has(.lesson-view) footer{padding:0 14px}dialog{background:var(--panel);border:1px solid var(--line);border-radius:11px;width:min(580px,90vw);color:white;padding:28px}dialog p{margin:16px 0}dialog::backdrop{background:#07101fc4}.skip{position:absolute;top:-100px;left:10px;z-index:10;background:white;padding:14px;color:#17334f}.skip:focus{top:10px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-/* Desktop and Windows-tablet layouts. Preserve the 16:9 simulation at every size. */
-@media(max-width:1050px){.chapter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.desktop{max-height:none;max-width:none}.lesson-grid{grid-template-columns:clamp(180px,23vw,240px) minmax(0,1fr)}.coach{padding:9px 14px}}
-@media(min-width:1001px) and (min-height:640px){
-  main.lesson-view{min-height:calc(100dvh - 40px);flex:none}
-  .lesson-grid{min-height:calc(100dvh - 64px);grid-template-columns:clamp(250px,calc(100vw - (100dvh - 205px) * 16 / 9 - 36px),min(34vw,480px)) minmax(0,1fr)}
-  .lesson-content,.lesson-controls{min-height:0}
-  .scene{container-type:size;min-height:240px}
-  .desktop{width:min(100cqw,calc(100cqh * 16 / 9));max-width:none;max-height:none;flex:none}
+/* Fit the actual browser viewport, rather than the screen resolution.
+   Keep the footer in normal flex flow so its true height is subtracted. */
+body:has(.lesson-view){height:100dvh;min-height:460px}
+body:has(.lesson-view) footer{flex:0 0 auto;flex-wrap:wrap}
+main.lesson-view{flex:1 1 0%;min-height:0;padding:clamp(6px,1.1dvh,12px)}
+.lesson-grid{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);gap:clamp(6px,1.1dvh,12px);grid-template-columns:clamp(180px,calc(100vw - (100dvh - 205px) * 16 / 9 - 36px),min(34vw,480px)) minmax(0,1fr)}
+.lesson-controls,.lesson-content{min-height:0;min-width:0;gap:clamp(6px,1.1dvh,12px)}
+.lesson-controls{padding:clamp(6px,1.1dvh,12px)}
+.control-heading{gap:clamp(3px,.65dvh,7px);padding:clamp(3px,.65dvh,6px)}
+.navigation{min-height:0;grid-auto-rows:minmax(0,1fr);gap:clamp(6px,1.1dvh,12px)}
+.navigation button{min-height:0;padding:clamp(4px,1dvh,10px) 8px}
+.coach{flex:0 0 auto}
+.scene{container-type:size;flex:1 1 0%;min-height:0;min-width:0;padding:5px}
+.desktop{width:min(100cqw,calc(100cqh * 16 / 9));height:auto;max-width:none;max-height:none;flex:none}
+/* Compact the surrounding chrome, not the simulator's aspect ratio, on a
+   Surface with browser toolbars or Windows display scaling. */
+@media(max-height:680px) and (orientation:landscape){
+  .control-heading{gap:3px;padding:3px}
+  .coach{padding:7px 12px 6px;gap:4px}
+  .coach-copy-page{gap:4px}
+  .navigation button{font-size:clamp(15px,2.65dvh,19px)}
 }
-/* Portrait Windows tablets and narrow/zoomed desktop windows retain full-size
-   access targets without a horizontal scrollbar. Phones receive a notice. */
+@media(max-width:1050px){.chapter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Compact chapter selection on short landscape screens as well. */
+@media(min-width:900px) and (max-height:760px) and (orientation:landscape){
+  body:not(:has(.lesson-view)) .topbar{padding:8px 18px}
+  body:not(:has(.lesson-view)) .speech,body:not(:has(.lesson-view)) .header-resource-link{min-height:48px;padding:8px 14px}
+  main.menu-view:has(.chapter-grid){padding:12px 18px}
+  .menu-heading{margin-bottom:12px}
+  .menu-heading h1{font-size:1.65rem}
+  .menu-heading p{margin-top:4px}
+  .chapter-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .chapter{min-height:100px;padding:10px 12px;gap:4px}
+  .chapter-title{font-size:1.05rem}
+  .chapter-description{font-size:.85rem;line-height:1.3}
+  .menu-note{margin-top:10px;font-size:.85rem}
+  body:not(:has(.lesson-view)) footer{padding:0 18px}
+}
+/* Portrait Windows tablets and narrow/zoomed desktop windows. Phones
+   receive the existing notice; they don't run a mobile lesson layout. */
 @media(orientation:portrait),(max-width:760px){
+  body:has(.lesson-view){min-height:560px}
   .chapter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  main.lesson-view{min-height:0}
-  .lesson-grid{grid-template-columns:1fr;min-height:0}
-  .lesson-controls{padding:10px;gap:8px}
-  .navigation{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(56px,auto);gap:8px}
-  .navigation button{min-height:56px;padding:8px;font-size:.95rem}
+  .lesson-grid{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .lesson-controls{gap:8px}
+  .navigation{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(52px,auto);gap:8px;flex:none}
+  .navigation button{min-height:52px;padding:6px;font-size:.95rem}
   .lesson-content{gap:8px}
-  .scene{container-type:normal;min-height:0;flex:none}
-  .desktop{width:100%;max-height:none;max-width:none}
   .menu-heading{flex-wrap:wrap}
   .topbar{flex-wrap:wrap}
   footer{flex-wrap:wrap}
-}
-@media(max-height:639px) and (orientation:landscape){
-  .desktop{max-height:none;max-width:none}
-  .navigation{grid-auto-rows:minmax(58px,auto)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Keep both sites connected with large, keyboard-accessible native links. */

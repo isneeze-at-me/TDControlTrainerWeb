@@ -69,7 +69,7 @@ try:
         page.get_by_role('button',name='Close',exact=True).click()
         expect(page.get_by_role('dialog')).not_to_be_visible()
         # Supported landscape and portrait Windows display sizes, plus zoomed desktop.
-        for width,height in [(1024,600),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024),(640,900)]:
+        for width,height in [(912,520),(1024,600),(1140,575),(1180,600),(1260,690),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024),(640,900)]:
             page.set_viewport_size({'width':width,'height':height})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             page.get_by_role('button',name='1. Off-Screen Menu').click()
@@ -80,6 +80,13 @@ try:
                     for k in ('x','y','width','height'):
                         assert abs(original[k]-current[k])<1, (width,height,k,original,current)
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                assert page.evaluate('document.documentElement.scrollHeight <= window.innerHeight + 1'), (width,height,'vertical overflow')
+                for selector in ['.coach','.progress','.desktop','.navigation button:last-child','footer']:
+                    box=page.locator(selector).bounding_box()
+                    assert box['y']>=-1 and box['y']+box['height']<=height+1, (width,height,selector,box)
+                for tool in page.locator('.tool').all():
+                    box=tool.bounding_box()
+                    assert box['y']+box['height']<=height+1,(width,height,'menu cutoff',box)
                 assert abs(page.locator('.desktop').evaluate('(e)=>e.clientWidth/e.clientHeight')-16/9)<.02
             verify_geometry()
             page.get_by_role('button',name='Look Below the Screen').click()
