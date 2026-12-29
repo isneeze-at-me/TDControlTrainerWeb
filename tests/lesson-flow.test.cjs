@@ -24,44 +24,47 @@ function boot(storage=new Map()){
   const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
   for(const file of ['lessons.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public',file),'utf8'),context);
   const nodes=()=>ids.main.all();
-  return {ids,spoken,storage,nodes,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
+  return {ids,spoken,storage,nodes,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
 }
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,11);
   assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,10);
   app.chapter().click();
-  assert(app.has('Page 1 of 9'));
+  assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
+  const coach=app.nodes().find(e=>e.className==='coach');
+  assert.equal(coach.children.at(-1).className,'progress');
+  assert(!app.has('Page 1 of 9'));
   assert.equal(app.nodes().filter(e=>e.className==='desktop-shortcut').length,4);
   assert(app.button('Restart Lesson'));
   assert(app.nodes().some(e=>e.className==='lesson-controls'));
   assert.equal(app.button('Next').disabled,true);
   app.button('Next').click();
-  assert(app.has('Page 1 of 9'));
+  assert.equal(app.progress(),'Page 1 of 9');
   assert.match(app.spoken.at(-1),/Find the Off-Screen Menu\./);
   app.button('↓  Look Below the Screen').click();
-  assert(app.has('Page 2 of 9'));
+  assert.equal(app.progress(),'Page 2 of 9');
   app.button('Next').click();
-  assert(app.has('Page 3 of 9'));
+  assert.equal(app.progress(),'Page 3 of 9');
   assert.equal(app.highlight()[0].attrs['aria-label'],'Help, highlighted');
   assert(app.nodes().some(e=>e.className==='taskbar'));
   app.button('Menu').click();
   app=boot(app.storage);
   app.button('Continue · Off-Screen Menu').click();
-  assert(app.has('Page 3 of 9'));
+  assert.equal(app.progress(),'Page 3 of 9');
   app.button('Previous').click();
-  assert(app.has('Page 2 of 9'));
+  assert.equal(app.progress(),'Page 2 of 9');
   app.button('Previous').click();
   assert.equal(app.button('Next').disabled,true);
   app.button('↓  Look Below the Screen').click();
   for(const [i,label] of ['Help','Keyboard','Switcher','Dashboard','Pause Gaze','Continuous Mode'].entries()){
     app.button('Next').click();
-    assert(app.has('Page '+(i+3)+' of 9'));
+    assert.equal(app.progress(),'Page '+(i+3)+' of 9');
     assert.equal(app.highlight()[0].attrs['aria-label'],label+', highlighted');
   }
   app.button('Next').click();
-  assert(app.has('Page 9 of 9'));
+  assert.equal(app.progress(),'Page 9 of 9');
   assert.equal(app.nodes().filter(e=>e.className?.startsWith('tool')).length,0);
   app.button('Next').click();
   assert(app.has('Chapter complete'));
@@ -70,7 +73,7 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   app=boot(app.storage);
   assert(app.has('Completed · replay'));
   app.chapter().click();
-  assert(app.has('Page 1 of 9'));
+  assert.equal(app.progress(),'Page 1 of 9');
   app.ids.speech.click();
   const count=app.spoken.length;
   app.button('↓  Look Below the Screen').click();

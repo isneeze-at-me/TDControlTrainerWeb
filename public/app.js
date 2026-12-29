@@ -143,7 +143,7 @@
     const layout=el('div','lesson-grid');
     const controls=el('aside','lesson-controls');
     const controlHeading=el('div','control-heading');
-    controlHeading.append(el('strong','','TD Control Trainer'),el('span','','Guided lesson controls'));
+    controlHeading.append(el('strong','','TD Control Trainer'),el('span','',active.id+'. '+active.title));
     const nav=el('nav','navigation');nav.setAttribute('aria-label','Lesson navigation');
     lessonSpeechButton=btn('',toggleSpeech,'lesson-speech');
     nav.append(btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action),
@@ -154,15 +154,15 @@
     controls.append(controlHeading,nav);updateSpeech();
     const content=el('div','lesson-content');
     const coach=el('section','coach');
-    const header=el('div','lesson-heading');
-    header.append(el('h1','',active.id+'. '+active.title),el('span','step-label','Page '+(index+1)+' of '+active.pages.length));
     const progress=el('div','progress');progress.setAttribute('role','progressbar');
     progress.setAttribute('aria-label','Chapter progress');
     progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(active.pages.length));progress.setAttribute('aria-valuenow',String(index+1));
+    progress.setAttribute('aria-valuetext','Page '+(index+1)+' of '+active.pages.length);
     const fill=el('div');fill.style.width=((index+1)/active.pages.length*100)+'%';progress.append(fill);
-    const heading=el('h2','',page.title);heading.tabIndex=-1;
-    coach.append(header,progress,heading,el('p','',page.body));
+    const heading=el('h1','lesson-title',page.title);heading.tabIndex=-1;
+    coach.append(heading,el('p','',page.body));
     if(page.instruction) coach.append(el('p','instruction',page.instruction));
+    coach.append(progress);
     content.append(coach,renderScene(page));
     layout.append(controls,content);main.append(layout);
     heading.focus({preventScroll:true});window.scrollTo(0,0);narrate(page);
