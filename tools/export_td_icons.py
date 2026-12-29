@@ -1,0 +1,150 @@
+"""Convert the approved desktop trainer's specific WPF icon dictionary to SVG.
+
+This is a deliberately scoped decoder for the recorded resource version, not a
+general BAML reader. Original artwork is not reinterpreted or redrawn.
+WPF BAML and StreamGeometry binary format references (MIT):
+https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Markup/BamlRecords.cs
+https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationCore/MS/internal/Media/ParserStreamGeometryContext.cs
+https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationCore/MS/internal/Media/XamlSerializationHelper.cs
+"""
+import argparse
+import hashlib
+import struct
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+EXPECTED = '4c34d7ef318be9769a0c85768237931896bccc397fb98d12fc589aff41f2d8f1'
+KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
+        'switcher': ('Switcher',0xbf), 'dashboard': ('More',0x5e),
+        'pause': ('Pause',0x71), 'continuous': ('ContinuousMode',0x16)}
+BRUSH = {2:'#FAFAFA', 3:'#FFD267'}
+KEY_START, VALUE_START = 8022,13902
+FIXED = {3:3,4:0,7:2,8:0,11:2,12:0,46:2,56:4}
+VARIABLE = {6,36,52}
+
+def variable_length(data,p):
+    n=0
+    for shift in range(0,35,7):
+        v=data[p];p+=1;n|=(v&127)<<shift
+        if v<128:return n,p
+    raise ValueError('invalid BAML length')
+
+def resources(data):
+    p=KEY_START
+    result={}
+    while p<VALUE_START:
+        assert data[p:p+2]==bytes((38,9))
+        key,offset=struct.unpack_from('<Hi',data,p+2)
+        p+=10
+        brushes=[]
+        while p<VALUE_START and data[p]==55:
+            assert data[p+1]==0
+            brushes.append(struct.unpack_from('<H',data,p+2)[0])
+            p+=4
+        result[key]=(offset,brushes)
+    assert p==VALUE_START
+    return result
+
+def records(data,start,end):
+    p=start
+    while p<end:
+        kind=data[p];p+=1
+        if kind in FIXED:
+            stop=p+FIXED[kind]
+        elif kind in VARIABLE:
+            size,start=variable_length(data,p)
+            stop=p+size;p=start
+        else:
+            raise ValueError(f'unexpected BAML record {kind} at {p-1}')
+        assert stop<=end
+        yield kind,data[p:stop]
+        p=stop
+    assert p==end
+
+def geometry(data):
+    p=0;commands=[];points=[];closed=False;rule='evenodd'
+    def byte():
+        nonlocal p
+        n=data[p];p+=1;return n
+    def unpack(fmt):
+        nonlocal p
+        n=struct.unpack_from(fmt,data,p)[0];p+=struct.calcsize(fmt);return n
+    def scalar(scaled=False):
+        if scaled:return unpack('<i')/1_000_000
+        t=byte()
+        if t in (1,2,3):return {1:0,2:1,3:-1}[t]
+        if t==4:return unpack('<i')/1_000_000
+        if t==5:return unpack('<d')
+        raise ValueError(f'unknown float encoding {t}')
+    def point(flags=0):
+        x,y=scalar(bool(flags&64)),scalar(bool(flags&128))
+        points.append((x,y));return x,y
+    def fmt(x):
+        return format(x,'.12g')
+    def pair(pt):
+        return ' '.join(map(fmt,pt))
+    def add(cmd,*pts):
+        commands.append(cmd+' '+' '.join(map(pair,pts)))
+    def finish():
+        if closed:commands.append('Z')
+    while p<len(data):
+        flags=byte();kind=flags&15
+        if kind==0:
+            finish()
+            assert flags&16, 'unfilled geometry not supported'
+            closed=bool(flags&32);add('M',point(flags))
+        elif kind==1:add('L',point(flags))
+        elif kind==2:add('Q',point(flags),point())
+        elif kind==3:add('C',point(flags),point(),point())
+        elif kind in (4,5,6):
+            n=unpack('<i');group={4:1,5:2,6:3}[kind]
+            assert 0<n<=10000 and n%group==0
+            pts=[point() for _ in range(n)]
+            for i in range(0,n,group):add({4:'L',5:'Q',6:'C'}[kind],*pts[i:i+group])
+        elif kind==7:
+            end=point(flags);arcflags=byte()
+            rx,ry,angle=scalar(),scalar(),scalar()
+            commands.append('A '+' '.join(map(fmt,(rx,ry,angle)))+' '+str(int(bool(arcflags&15)))+' '+str(int(bool(arcflags&240)))+' '+pair(end))
+        elif kind==8:
+            finish();assert p==len(data);return ' '.join(commands),rule,points
+        elif kind==9:rule='nonzero' if flags&16 else 'evenodd'
+        else:raise ValueError(f'unknown path opcode {kind}')
+    raise ValueError('missing EOF')
+
+def convert(data,destination):
+    if hashlib.sha256(data).hexdigest()!=EXPECTED:
+        raise ValueError('Unknown resource version. Do not guess at icon mappings.')
+    entries=resources(data);ordered=sorted(v[0] for v in entries.values())
+    destination.mkdir(parents=True,exist_ok=True)
+    for name,(key,keyid) in KEYS.items():
+        name_bytes=f'Icon.{key}.Light'.encode()
+        assert bytes([len(name_bytes)])+name_bytes in data[:KEY_START]
+        offset,refs=entries[keyid]
+        end=ordered[ordered.index(offset)+1]
+        shapes=[];coords=[];ref=None
+        for kind,d in records(data,VALUE_START+offset,VALUE_START+end):
+            if kind==56:
+                attr,ref=struct.unpack('<HH',d);assert attr==4
+            if kind==6:
+                attr,serializer=struct.unpack_from('<HH',d)
+                assert attr==5 and serializer==746 and ref is not None
+                path,rule,pts=geometry(d[4:])
+                shapes.append((BRUSH[refs[ref]],rule,path));coords.extend(pts)
+        assert len(shapes)==len(refs)
+        minx,maxx=min(x for x,y in coords),max(x for x,y in coords)
+        miny,maxy=min(y for x,y in coords),max(y for x,y in coords)
+        # Artwork uses a common 112x112 design space; some control handles
+        # can extend outside actual bounds but not the filled outline.
+        assert maxx<120 and maxy<120 and minx>-10 and miny>-10
+        height = {"keyboard": 72, "pause": 96}.get(name, 112)
+        svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 {height}">']
+        for fill,rule,path in shapes:
+            svg.append(f'  <path fill="{fill}" fill-rule="{rule}" d="{escape(path)}"/>')
+        svg.append('</svg>')
+        (destination/(name+'.svg')).write_text('\n'.join(svg)+'\n',encoding='utf-8')
+        print(name,len(shapes),f'control-point bounds {minx:.3f},{miny:.3f} to {maxx:.3f},{maxy:.3f}')
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('baml',type=Path);parser.add_argument('output',type=Path)
+    args=parser.parse_args();convert(args.baml.read_bytes(),args.output)

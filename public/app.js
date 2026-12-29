@@ -126,9 +126,13 @@
       for(const tool of tools){
         const item=el('div','tool'+(tool.id===page.highlight?' highlight':''));
         item.setAttribute('role','listitem');
-        const glyph=el('span','glyph tool-glyph-'+tool.id,tool.glyph);glyph.setAttribute('aria-hidden','true');
-        item.append(glyph,el('span','tool-label',tool.label));
-        if(tool.id===page.highlight) item.setAttribute('aria-label',tool.label+', highlighted');
+        const glyph=el('img','glyph');
+        glyph.setAttribute('src','assets/tdcontrol/'+tool.id+'.svg?v=1');
+        glyph.setAttribute('alt','');
+        glyph.setAttribute('aria-hidden','true');
+        item.append(glyph,el('span','sr-only',tool.label));
+        item.setAttribute('aria-label',tool.label+(tool.id===page.highlight?', highlighted':''));
+        item.setAttribute('title',tool.label);
         strip.append(item);
       }
       desktop.append(strip);

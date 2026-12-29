@@ -23,10 +23,10 @@ window.TRAINER_CHAPTERS = [
   {id:11,title:'Repeat Click Mode',summary:'Learn repeated click interaction.'}
 ];
 window.TRAINER_MENU = [
-  {id:'help',glyph:'?',label:'Help'},
-  {id:'keyboard',glyph:'⌨',label:'Keyboard'},
-  {id:'switcher',glyph:'▤',label:'Switcher'},
-  {id:'dashboard',glyph:'▦',label:'Dashboard'},
-  {id:'pause',glyph:'Ⅱ',label:'Pause Gaze'},
-  {id:'continuous',glyph:'↻',label:'Continuous Mode'}
+  {id:'help',label:'Help'},
+  {id:'keyboard',label:'Keyboard'},
+  {id:'switcher',label:'Switcher'},
+  {id:'dashboard',label:'Dashboard'},
+  {id:'pause',label:'Pause Gaze'},
+  {id:'continuous',label:'Continuous Mode'}
 ];

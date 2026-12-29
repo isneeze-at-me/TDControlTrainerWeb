@@ -31,7 +31,12 @@ try:
         expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext', 'Page 2 of 9')
         expect(page.locator('.tool')).to_have_count(6)
         page.get_by_role('button',name='Next',exact=True).click()
-        expect(page.locator('.tool.highlight')).to_have_text('?Help')
+        expect(page.locator('.tool.highlight')).to_have_attribute('aria-label','Help, highlighted')
+        expect(page.locator('.tool img')).to_have_count(6)
+        for image in page.locator('.tool img').all():
+            expect(image).to_be_visible()
+            assert image.evaluate('(e) => e.complete && e.naturalWidth > 0')
+            assert '/assets/tdcontrol/' in image.get_attribute('src') or image.get_attribute('src').startswith('assets/tdcontrol/')
         page.get_by_role('button',name='Menu',exact=True).click()
         page.reload()
         expect(page.get_by_role('button',name='Speak: Off')).to_be_visible()

@@ -45,6 +45,9 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   assert.match(app.spoken.at(-1),/Find the Off-Screen Menu\./);
   app.button('↓  Look Below the Screen').click();
   assert.equal(app.progress(),'Page 2 of 9');
+  const icons=app.nodes().filter(e=>e.tag==='img'&&e.className==='glyph');
+  assert.deepEqual(icons.map(e=>e.attrs.src),['help','keyboard','switcher','dashboard','pause','continuous'].map(id=>'assets/tdcontrol/'+id+'.svg?v=1'));
+  for(const icon of icons){assert.equal(icon.attrs.alt,'');assert(fs.existsSync(path.join(__dirname,'..','public',icon.attrs.src.split('?')[0])));}
   app.button('Next').click();
   assert.equal(app.progress(),'Page 3 of 9');
   assert.equal(app.highlight()[0].attrs['aria-label'],'Help, highlighted');
