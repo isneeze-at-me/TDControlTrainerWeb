@@ -107,27 +107,22 @@ test('mobile OS receives a notice, Windows tablet remains supported',()=>{
   assert(boot(new Map(),{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',platform:'Win32',maxTouchPoints:10}).chapter());
 });
 
-test('maximize and restore preserve the live simulator, page, speech and resume preference',()=>{
-  let app=boot();
-  app.chapter().click();
-  const scene=app.nodes().find(e=>e.className==='scene');
-  const count=app.spoken.length;
-  app.button('Maximize Simulator').click();
-  assert.equal(app.ids.main.className,'lesson-view sim-maximized');
-  assert.equal(app.nodes().find(e=>e.className==='scene'),scene);
-  assert.equal(app.progress(),'Page 1 of 9');
-  assert.equal(app.button('Next').disabled,true);
-  assert.equal(app.spoken.length,count);
-  app.button('↓  Look Below the Screen').click();
+test('single expanded layout places all five navigation controls after the simulator',()=>{
+  let app=boot(new Map([['td-control-trainer-web-v1','{"speak":false,"maximized":false,"checkpoint":{"chapter":1,"page":1}}']]));
+  app.button('Continue · Off-Screen Menu').click();
+  assert.equal(app.ids.main.className,'lesson-view');
   assert.equal(app.progress(),'Page 2 of 9');
-  assert(app.button('Restore Layout'));
+  const layout=app.nodes().find(e=>e.className==='lesson-grid');
+  assert.deepEqual(layout.children.map(e=>e.className),['lesson-content','lesson-controls']);
+  const nav=app.nodes().find(e=>e.className==='navigation');
+  assert.deepEqual(nav.children.map(e=>e.textContent),['Next','Previous','Restart Lesson','Speak: Off','Menu']);
+  assert.equal(app.button('Maximize Simulator'),undefined);
+  assert.equal(app.button('Restore Layout'),undefined);
+  app.button('Next').click();
+  assert.equal(app.progress(),'Page 3 of 9');
   app.button('Menu').click();
   app=boot(app.storage);
   app.button('Continue · Off-Screen Menu').click();
-  assert.equal(app.ids.main.className,'lesson-view sim-maximized');
-  assert.equal(app.progress(),'Page 2 of 9');
-  app.button('Restore Layout').click();
+  assert.equal(app.progress(),'Page 3 of 9');
   assert.equal(app.ids.main.className,'lesson-view');
-  assert.equal(app.progress(),'Page 2 of 9');
-  assert(app.button('Maximize Simulator'));
 });
