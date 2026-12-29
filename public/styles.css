@@ -20,7 +20,7 @@ body:has(.lesson-view) .topbar{display:none}main.lesson-view{width:100%;max-widt
 body:has(.lesson-view){height:100dvh;min-height:460px}
 body:has(.lesson-view) footer{flex:0 0 auto;flex-wrap:wrap}
 main.lesson-view{flex:1 1 0%;min-height:0;padding:clamp(6px,1.1dvh,12px)}
-.lesson-grid{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);gap:clamp(6px,1.1dvh,12px);grid-template-columns:clamp(180px,calc(100vw - (100dvh - 205px) * 16 / 9 - 36px),min(34vw,480px)) minmax(0,1fr)}
+.lesson-grid{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);gap:clamp(6px,1.1dvh,12px);grid-template-columns:clamp(clamp(180px,19vw,250px),calc(100vw - (100dvh - 205px) * 16 / 9 - 36px),min(34vw,480px)) minmax(0,1fr)}
 .lesson-controls,.lesson-content{min-height:0;min-width:0;gap:clamp(6px,1.1dvh,12px)}
 .lesson-controls{padding:clamp(6px,1.1dvh,12px)}
 .control-heading{gap:clamp(3px,.65dvh,7px);padding:clamp(3px,.65dvh,6px)}
