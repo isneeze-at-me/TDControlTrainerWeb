@@ -7,12 +7,13 @@
   const speechButton = document.querySelector('#speech');
   const status = document.querySelector('#announcement');
   const synth = window.speechSynthesis;
-  const defaults = () => ({speak:true, checkpoint:null, completed:[]});
+  const defaults = () => ({speak:true, maximized:false, checkpoint:null, completed:[]});
   let saved = defaults();
   try {
     const parsed = JSON.parse(localStorage.getItem(key));
     if (parsed && typeof parsed === 'object') {
       saved.speak = parsed.speak !== false;
+      saved.maximized = parsed.maximized === true;
       saved.completed = Array.isArray(parsed.completed) ? parsed.completed.filter(id => chapters.some(c => c.id === id && c.pages)) : [];
       const chapter = chapters.find(c => c.id === parsed.checkpoint?.chapter && c.pages);
       if (chapter && Number.isInteger(parsed.checkpoint.page) && parsed.checkpoint.page >= 0 && parsed.checkpoint.page < chapter.pages.length) saved.checkpoint = parsed.checkpoint;
@@ -143,18 +144,28 @@
   function renderLesson() {
     const page=active.pages[index];
     saved.checkpoint={chapter:active.id,page:index}; save();
-    main.className='lesson-view';main.replaceChildren();
+    main.className='lesson-view'+(saved.maximized?' sim-maximized':'');main.replaceChildren();
     const layout=el('div','lesson-grid');
     const controls=el('aside','lesson-controls');
     const controlHeading=el('div','control-heading');
     controlHeading.append(el('strong','','TD Control Trainer'),el('span','',active.id+'. '+active.title));
     const nav=el('nav','navigation');nav.setAttribute('aria-label','Lesson navigation');
     lessonSpeechButton=btn('',toggleSpeech,'lesson-speech');
+    // Change only the layout: no lesson restart, narration replay, or simulator
+    // reconstruction when the learner expands or restores their practice area.
+    const layoutButton=btn(saved.maximized?'Restore Layout':'Maximize Simulator',()=>{
+      saved.maximized=!saved.maximized;
+      main.className='lesson-view'+(saved.maximized?' sim-maximized':'');
+      layoutButton.textContent=saved.maximized?'Restore Layout':'Maximize Simulator';
+      save();
+      announce(saved.maximized?'Simulator maximized. All lesson controls remain available.':'Standard lesson layout restored.');
+    },'layout-toggle');
     nav.append(btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action),
       btn('Previous',previous,'',index===0),
       btn('Restart Lesson',()=>start(active,0)),
       lessonSpeechButton,
-      btn('Menu',()=>showMenu()));
+      btn('Menu',()=>showMenu()),
+      layoutButton);
     controls.append(controlHeading,nav);updateSpeech();
     const content=el('div','lesson-content');
     const coach=el('section','coach');

@@ -73,20 +73,28 @@ try:
             page.set_viewport_size({'width':width,'height':height})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             page.get_by_role('button',name='1. Off-Screen Menu').click()
-            coach = page.locator('.coach').bounding_box()
-            simulator = page.locator('.desktop').bounding_box()
+            standard=page.locator('.desktop').bounding_box()
+            # Maximize at the first, gated page without advancing or losing state.
+            page.get_by_role('button',name='Maximize Simulator',exact=True).click()
+            expect(page.locator('.sim-maximized')).to_have_count(1)
+            expect(page.get_by_role('button',name='Next',exact=True)).to_be_disabled()
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 1 of 9')
+            expect(page.locator('footer')).not_to_be_visible()
+            expanded=page.locator('.desktop').bounding_box()
+            if width>height and width>=900:
+                assert expanded['width']>=standard['width']-1,(width,height,standard,expanded)
+            coach=page.locator('.coach').bounding_box()
+            simulator=expanded
             def verify_geometry():
                 for original, current in [(coach,page.locator('.coach').bounding_box()),(simulator,page.locator('.desktop').bounding_box())]:
                     for k in ('x','y','width','height'):
                         assert abs(original[k]-current[k])<1, (width,height,k,original,current)
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 assert page.evaluate('document.documentElement.scrollHeight <= window.innerHeight + 1'), (width,height,'vertical overflow')
-                for selector in ['.coach','.progress','.desktop','.navigation button:last-child','footer']:
-                    box=page.locator(selector).bounding_box()
-                    assert box['y']>=-1 and box['y']+box['height']<=height+1, (width,height,selector,box)
-                for tool in page.locator('.tool').all():
-                    box=tool.bounding_box()
-                    assert box['y']+box['height']<=height+1,(width,height,'menu cutoff',box)
+                for item in page.locator('.coach,.progress,.desktop,.navigation button,.tool').all():
+                    box=item.bounding_box()
+                    assert box['x']>=-1 and box['x']+box['width']<=width+1,(width,height,box)
+                    assert box['y']>=-1 and box['y']+box['height']<=height+1,(width,height,box)
                 assert abs(page.locator('.desktop').evaluate('(e)=>e.clientWidth/e.clientHeight')-16/9)<.02
             verify_geometry()
             page.get_by_role('button',name='Look Below the Screen').click()
@@ -94,6 +102,11 @@ try:
             for step in range(3,10):
                 page.get_by_role('button',name='Next',exact=True).click()
                 verify_geometry()
+            page.get_by_role('button',name='Restore Layout',exact=True).click()
+            expect(page.locator('.sim-maximized')).to_have_count(0)
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 9 of 9')
+            expect(page.locator('footer')).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollHeight <= window.innerHeight + 1')
             page.get_by_role('button',name='Menu',exact=True).click()
         mobile=browser.new_page(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
         mobile.goto(url)

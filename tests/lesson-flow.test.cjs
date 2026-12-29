@@ -106,3 +106,28 @@ test('mobile OS receives a notice, Windows tablet remains supported',()=>{
   }
   assert(boot(new Map(),{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',platform:'Win32',maxTouchPoints:10}).chapter());
 });
+
+test('maximize and restore preserve the live simulator, page, speech and resume preference',()=>{
+  let app=boot();
+  app.chapter().click();
+  const scene=app.nodes().find(e=>e.className==='scene');
+  const count=app.spoken.length;
+  app.button('Maximize Simulator').click();
+  assert.equal(app.ids.main.className,'lesson-view sim-maximized');
+  assert.equal(app.nodes().find(e=>e.className==='scene'),scene);
+  assert.equal(app.progress(),'Page 1 of 9');
+  assert.equal(app.button('Next').disabled,true);
+  assert.equal(app.spoken.length,count);
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.progress(),'Page 2 of 9');
+  assert(app.button('Restore Layout'));
+  app.button('Menu').click();
+  app=boot(app.storage);
+  app.button('Continue · Off-Screen Menu').click();
+  assert.equal(app.ids.main.className,'lesson-view sim-maximized');
+  assert.equal(app.progress(),'Page 2 of 9');
+  app.button('Restore Layout').click();
+  assert.equal(app.ids.main.className,'lesson-view');
+  assert.equal(app.progress(),'Page 2 of 9');
+  assert(app.button('Maximize Simulator'));
+});
