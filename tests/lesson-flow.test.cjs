@@ -32,6 +32,10 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,10);
   app.chapter().click();
   assert(app.has('Page 1 of 9'));
+  assert(app.nodes().some(e=>e.className==='desktop'));
+  assert.equal(app.nodes().filter(e=>e.className==='desktop-shortcut').length,4);
+  assert(app.button('Restart Lesson'));
+  assert(app.nodes().some(e=>e.className==='lesson-controls'));
   assert.equal(app.button('Next').disabled,true);
   app.button('Next').click();
   assert(app.has('Page 1 of 9'));
@@ -41,6 +45,7 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   app.button('Next').click();
   assert(app.has('Page 3 of 9'));
   assert.equal(app.highlight()[0].attrs['aria-label'],'Help, highlighted');
+  assert(app.nodes().some(e=>e.className==='taskbar'));
   app.button('Menu').click();
   app=boot(app.storage);
   app.button('Continue · Off-Screen Menu').click();
