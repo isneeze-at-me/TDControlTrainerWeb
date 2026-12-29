@@ -102,6 +102,8 @@ try:
             page.get_by_role('button',name='1. Off-Screen Menu').click()
             expect(page.locator('footer')).not_to_be_visible()
             expect(page.locator('.navigation button')).to_have_count(5)
+            expect(page.locator('.navigation button').nth(0)).to_have_text('Previous')
+            expect(page.locator('.navigation button').nth(1)).to_have_text('Next')
             expect(page.get_by_role('button',name='Maximize Simulator')).to_have_count(0)
             expect(page.get_by_role('button',name='Restore Layout')).to_have_count(0)
             coach=page.locator('.coach').bounding_box()

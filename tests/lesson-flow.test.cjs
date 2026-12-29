@@ -120,7 +120,7 @@ test('single expanded layout places all five navigation controls after the simul
   const layout=app.nodes().find(e=>e.className==='lesson-grid');
   assert.deepEqual(layout.children.map(e=>e.className),['lesson-content','lesson-controls']);
   const nav=app.nodes().find(e=>e.className==='navigation');
-  assert.deepEqual(nav.children.map(e=>e.textContent),['Next','Previous','Restart Lesson','Speak: Off','Menu']);
+  assert.deepEqual(nav.children.map(e=>e.textContent),['Previous','Next','Restart Lesson','Speak: Off','Menu']);
   assert.equal(app.button('Maximize Simulator'),undefined);
   assert.equal(app.button('Restore Layout'),undefined);
   app.button('Next').click();

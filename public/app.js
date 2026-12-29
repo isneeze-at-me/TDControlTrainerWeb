@@ -198,8 +198,8 @@
     const controls=el('aside','lesson-controls');
     const nav=el('nav','navigation');nav.setAttribute('aria-label','Lesson navigation');
     lessonSpeechButton=btn('',toggleSpeech,'lesson-speech');
-    nav.append(btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action),
-      btn('Previous',previous,'',index===0),
+    nav.append(btn('Previous',previous,'',index===0),
+      btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action),
       btn('Restart Lesson',()=>start(active,0)),
       lessonSpeechButton,
       btn('Menu',()=>showMenu()));
