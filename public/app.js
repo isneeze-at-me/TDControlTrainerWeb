@@ -18,6 +18,8 @@
       if (chapter && Number.isInteger(parsed.checkpoint.page) && parsed.checkpoint.page >= 0 && parsed.checkpoint.page < chapter.pages.length) saved.checkpoint = parsed.checkpoint;
     }
   } catch { /* Storage may be blocked. Training still works. */ }
+  const chaptersPerPage=12;
+  let menuPage=0;
   let active = null, index = 0, speechVersion = 0, lessonSpeechButton = null;
   const save = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* No storage, no data loss beyond this session. */ } };
   const el = (tag, cls, content) => {
@@ -70,7 +72,7 @@
   function showMenu(moveFocus=true) {
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');
-    const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','Learn one skill at a time, at your own pace.'));
+    const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
     header.append(heading);
     if(saved.checkpoint) {
       const c=chapters.find(ch=>ch.id===saved.checkpoint.chapter);
@@ -79,18 +81,43 @@
     }
     main.append(header);
     const grid=el('div','chapter-grid');
-    for(const chapter of chapters){
-      const available=!!chapter.pages;
-      const card=btn('',available?()=>start(chapter,0):null,'chapter',!available);
-      card.append(el('span','chapter-title',chapter.id+'. '+chapter.title),el('span','chapter-description',chapter.summary),
-        el('span','chapter-status',available?(saved.completed.includes(chapter.id)?'Completed · replay':'Start lesson'):'Coming soon'));
-      grid.append(card);
+    grid.setAttribute('id','chapter-grid');
+    const pagination=el('nav','chapter-pagination');
+    pagination.setAttribute('aria-label','Chapter pages');
+    const pageLabel=el('span','chapter-page-label');
+    pageLabel.setAttribute('role','status');
+    const previousPage=btn('Previous',()=>changeMenuPage(-1));
+    const nextPage=btn('Next',()=>changeMenuPage(1));
+    for(const control of [previousPage,nextPage]) control.setAttribute('aria-controls','chapter-grid');
+    pagination.append(previousPage,pageLabel,nextPage);
+    const totalPages=Math.max(1,Math.ceil(chapters.length/chaptersPerPage));
+    function renderMenuPage(){
+      menuPage=Math.max(0,Math.min(menuPage,totalPages-1));
+      grid.replaceChildren();
+      for(const chapter of chapters.slice(menuPage*chaptersPerPage,(menuPage+1)*chaptersPerPage)){
+        const available=!!chapter.pages;
+        const card=btn('',available?()=>start(chapter,0):null,'chapter',!available);
+        card.append(el('span','chapter-title',chapter.id+'. '+chapter.title),el('span','chapter-description',chapter.summary),
+          el('span','chapter-status',available?(saved.completed.includes(chapter.id)?'Completed · replay':'Start lesson'):'Coming soon'));
+        grid.append(card);
+      }
+      pageLabel.textContent='Page '+(menuPage+1)+' of '+totalPages;
+      previousPage.disabled=menuPage===0;
+      nextPage.disabled=menuPage>=totalPages-1;
     }
-    main.append(grid);
-    main.append(el('p','menu-note','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
+    function changeMenuPage(delta){
+      if(menuPage+delta<0||menuPage+delta>=totalPages)return;
+      menuPage+=delta;
+      renderMenuPage();
+      // Keep navigation in place and keyboard focus available at either end.
+      if(delta>0&&nextPage.disabled)previousPage.focus({preventScroll:true});
+      else if(delta<0&&previousPage.disabled)nextPage.focus({preventScroll:true});
+    }
+    main.append(grid,pagination);
+    renderMenuPage();
     if(moveFocus) focusHeading();
   }
-  function start(chapter,page=0){active=chapter;index=page;renderLesson();}
+  function start(chapter,page=0){menuPage=Math.floor(Math.max(0,chapters.indexOf(chapter))/chaptersPerPage);active=chapter;index=page;renderLesson();}
   function advance(source) {
     if(!active) return;
     const page=active.pages[index];

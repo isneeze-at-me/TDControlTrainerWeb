@@ -94,3 +94,39 @@ main.lesson-view{flex:1 1 0%;min-height:0;padding:clamp(6px,1.1dvh,12px)}
 /* Keep both sites connected with large, keyboard-accessible native links. */
 .header-links,.footer-links{display:flex;align-items:center;gap:12px;flex-shrink:0}.resource-link{display:inline-flex;align-items:center;justify-content:center;color:#e1edfc;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.resource-link:hover{color:#90d8ff}.header-resource-link{min-height:56px;padding:12px 18px;background:#233a58;border:2px solid var(--line);border-radius:5px}.header-resource-link:hover{border-color:var(--gold);background:#2e4b6e;color:white}.footer-resource-link{min-height:40px;padding:6px 10px}.footer-links{gap:4px}@media(max-width:760px){.header-links{flex-wrap:wrap;gap:8px;flex-shrink:1}.footer-links{margin-left:auto}.topbar{padding:12px}.header-resource-link{padding:8px 12px}}
 
+
+
+/* Fixed chapter pages and large, stationary previous/next targets. */
+main.menu-view:has(.chapter-grid){display:flex;flex-direction:column}
+.chapter-grid{--chapter-rows:3;--chapter-height:150px;grid-template-rows:repeat(var(--chapter-rows),minmax(var(--chapter-height),auto))}
+.chapter{min-height:var(--chapter-height)}
+.chapter-pagination{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,auto) minmax(0,1fr);
+  gap:12px;align-items:center;margin-top:16px
+}
+.chapter-pagination button{min-height:56px}
+.chapter-page-label{font-weight:650;color:var(--muted);text-align:center;white-space:nowrap}
+@media(max-width:1050px){.chapter-grid{--chapter-rows:4;--chapter-height:clamp(100px,17dvh,150px)}}
+@media(min-width:900px) and (max-height:760px) and (orientation:landscape){
+  .chapter-grid{--chapter-rows:3;--chapter-height:100px}
+  .chapter-pagination{margin-top:8px;gap:8px}
+  .chapter-pagination button{min-height:48px;padding:7px 14px}
+  .menu-heading p{font-size:.9rem}
+}
+@media(min-width:900px) and (max-height:560px) and (orientation:landscape){
+  .chapter-grid{--chapter-height:82px}
+  .chapter{padding:7px 10px;gap:3px}
+  .chapter-title{font-size:1rem;line-height:1.2}
+  .chapter-description{font-size:.8rem;line-height:1.2}
+  main.menu-view:has(.chapter-grid){padding:8px 14px}
+  .menu-heading{margin-bottom:8px}
+}
+@media(orientation:portrait),(max-width:760px){
+  .chapter-grid{--chapter-rows:6;--chapter-height:clamp(94px,10dvh,150px)}
+  .chapter{padding:12px}
+  .chapter-pagination{margin-top:10px;gap:8px}
+}
+@media(max-width:460px){
+  .chapter-pagination{grid-template-columns:minmax(0,1fr) minmax(80px,auto) minmax(0,1fr);gap:6px}
+  .chapter-pagination button{padding:8px 4px}
+}

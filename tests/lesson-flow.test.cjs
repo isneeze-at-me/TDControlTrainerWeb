@@ -16,13 +16,15 @@ class Element {
   all(){return [this,...this.children.flatMap(e=>e.all())];}
   click(){if(!this.disabled)this.listeners.click?.();}
 }
-function boot(storage=new Map(),navigator={}){
+function boot(storage=new Map(),navigator={},extraChapters=0){
   const ids=Object.fromEntries(['main','speech','announcement','privacy-dialog','privacy','close-privacy'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
   const spoken=[];
   const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
   const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
-  for(const file of ['lessons.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public',file),'utf8'),context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','lessons.js'),'utf8'),context);
+  for(let i=0;i<extraChapters;i++)window.TRAINER_CHAPTERS.push({id:12+i,title:'Test Chapter '+(12+i),summary:'Pagination fixture',pages:[{title:'Test',body:'Test',scene:'practice'}]});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','app.js'),'utf8'),context);
   const nodes=()=>ids.main.all();
   return {ids,spoken,storage,nodes,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
 }
@@ -127,4 +129,36 @@ test('single expanded layout places all five navigation controls after the simul
   app.button('Continue · Off-Screen Menu').click();
   assert.equal(app.progress(),'Page 3 of 9');
   assert.equal(app.ids.main.className,'lesson-view');
+});
+
+test('chapter menu shows at most twelve chapters with stable previous/next pagination',()=>{
+  let app=boot();
+  assert(app.has('Page 1 of 1'));
+  assert(app.button('Previous').disabled);
+  assert(app.button('Next').disabled);
+  app=boot(new Map(),{},14);
+  const cards=()=>app.nodes().filter(e=>e.className==='chapter');
+  const labels=()=>cards().map(e=>e.children[0].textContent);
+  assert.equal(cards().length,12);
+  assert(app.has('Page 1 of 3'));
+  assert(app.button('Previous').disabled);
+  assert.equal(app.button('Next').disabled,false);
+  app.button('Next').click();
+  assert.equal(cards().length,12);
+  assert.equal(labels()[0],'13. Test Chapter 13');
+  assert(app.has('Page 2 of 3'));
+  app.button('Next').click();
+  assert.equal(cards().length,1);
+  assert.equal(labels()[0],'25. Test Chapter 25');
+  assert(app.has('Page 3 of 3'));
+  assert(app.button('Next').disabled);
+  app.button('Previous').click();
+  assert.equal(cards().length,12);
+  cards()[0].click();
+  assert(app.has('Chapter 13: Test Chapter 13'));
+  app.button('Menu').click();
+  assert(app.has('Page 2 of 3'));
+  app.button('Previous').click();
+  assert.equal(labels()[0],'1. Off-Screen Menu');
+  assert(app.button('Previous').disabled);
 });
