@@ -1,1 +1,26 @@
-# TDControlTrainerWeb
+# TD Control Trainer Web
+
+Independent, guided-only training for people learning TD Control. Proposed URL: https://tdtrainer.alsresources.org. No affiliation with Tobii Dynavox.
+
+## First milestone
+- Responsive chapter menu with the existing 11 chapter titles.
+- Nine-page Off-Screen Menu chapter, adapted from the Windows trainer's Test branch.
+- Guided progression, Previous, Menu and resume; completed chapters can be replayed.
+- Optional spoken instructions using local browser voices only, and visible text if speech is unavailable.
+- On-device progress storage; no analytics, account, external assets or backend.
+- Original, labeled visual training diagrams; no copied vendor interface, extracted assets or real TD Control control APIs.
+
+Chapters 2 through 11 are listed as Coming soon, not playable. Native Tobii gaze tracking and Windows voice parity are not implemented. Real TD Control can be used to click the browser controls; physical-device validation remains required. Browser speech availability depends on the platform and browser.
+
+## Run locally
+Serve only `public/`:
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory public
+```
+Open http://127.0.0.1:8000. Do not open by double-clicking HTML if you need reliable localStorage.
+
+## Hostinger deployment
+Create `tdtrainer.alsresources.org` as an independent PHP/HTML website on Hostinger, configure HTTPS, and connect the GitHub repository in Advanced → Git. Select branch `main`, source directory `public/`, and the subdomain's own root directory `public_html`. Enable automatic deployments. Authorize only this repository if GitHub prompts for access. Do not use the parent WordPress site's document root. No WordPress, server application or database is needed. For manual deployment, upload only the contents of `public/`, including `.htaccess` if supported. Check the hosting logs and privacy notice before public release. Verify security headers against the actual host.
+
+## Development
+Keep this project separate from the desktop repository. Use a Test branch for future development and merge to main after review. Migrate each chapter in sequence, keeping source lesson instructions and original illustrative visuals, and verify each exercise with real TD Control.

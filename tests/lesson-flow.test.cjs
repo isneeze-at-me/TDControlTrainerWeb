@@ -1,0 +1,80 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+class Element {
+  constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.listeners={};this.style={};this.textContent='';this.disabled=false;}
+  append(...nodes){this.children.push(...nodes);}
+  replaceChildren(...nodes){this.children=nodes;}
+  addEventListener(event,handler){this.listeners[event]=handler;}
+  setAttribute(k,v){this.attrs[k]=v;}
+  focus(){}
+  showModal(){this.open=true;}
+  close(){this.open=false;}
+  querySelector(sel){return this.all().find(e=>sel.split(',').includes(e.tag));}
+  all(){return [this,...this.children.flatMap(e=>e.all())];}
+  click(){if(!this.disabled)this.listeners.click?.();}
+}
+function boot(storage=new Map()){
+  const ids=Object.fromEntries(['main','speech','announcement','privacy-dialog','privacy','close-privacy'].map(id=>[id,new Element('div')]));
+  const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
+  const spoken=[];
+  const window={speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
+  const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
+  for(const file of ['lessons.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public',file),'utf8'),context);
+  const nodes=()=>ids.main.all();
+  return {ids,spoken,storage,nodes,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
+}
+test('guided nine-page lesson, resume, narration and replay',()=>{
+  let app=boot();
+  assert.equal(app.nodes().filter(e=>e.className==='chapter').length,11);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,10);
+  app.chapter().click();
+  assert(app.has('Page 1 of 9'));
+  assert.equal(app.button('Next').disabled,true);
+  app.button('Next').click();
+  assert(app.has('Page 1 of 9'));
+  assert.match(app.spoken.at(-1),/Find the Off-Screen Menu\./);
+  app.button('↓  Look Below the Screen').click();
+  assert(app.has('Page 2 of 9'));
+  app.button('Next').click();
+  assert(app.has('Page 3 of 9'));
+  assert.equal(app.highlight()[0].attrs['aria-label'],'Help, highlighted');
+  app.button('Menu').click();
+  app=boot(app.storage);
+  app.button('Continue · Off-Screen Menu').click();
+  assert(app.has('Page 3 of 9'));
+  app.button('Previous').click();
+  assert(app.has('Page 2 of 9'));
+  app.button('Previous').click();
+  assert.equal(app.button('Next').disabled,true);
+  app.button('↓  Look Below the Screen').click();
+  for(const [i,label] of ['Help','Keyboard','Switcher','Dashboard','Pause Gaze','Continuous Mode'].entries()){
+    app.button('Next').click();
+    assert(app.has('Page '+(i+3)+' of 9'));
+    assert.equal(app.highlight()[0].attrs['aria-label'],label+', highlighted');
+  }
+  app.button('Next').click();
+  assert(app.has('Page 9 of 9'));
+  assert.equal(app.nodes().filter(e=>e.className?.startsWith('tool')).length,0);
+  app.button('Next').click();
+  assert(app.has('Chapter complete'));
+  app.button('Return to chapters').click();
+  assert(app.has('Completed · replay'));
+  app=boot(app.storage);
+  assert(app.has('Completed · replay'));
+  app.chapter().click();
+  assert(app.has('Page 1 of 9'));
+  app.ids.speech.click();
+  const count=app.spoken.length;
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.spoken.length,count);
+  app=boot(app.storage);
+  assert.equal(app.ids.speech.textContent,'Speak: Off');
+});
+test('invalid saved checkpoint is ignored',()=>{
+  const app=boot(new Map([['td-control-trainer-web-v1','{"checkpoint":{"chapter":1,"page":999},"completed":[2,1,"1"]}']]));
+  assert.equal(app.button('Continue · Off-Screen Menu'),undefined);
+  assert(app.has('Completed · replay'));
+});
