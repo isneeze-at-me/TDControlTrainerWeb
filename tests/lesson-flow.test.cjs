@@ -34,6 +34,8 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
   const coach=app.nodes().find(e=>e.className==='coach');
+  assert.equal(coach.children[0].className,'chapter-heading');
+  assert.equal(coach.children[0].textContent,'Chapter 1: Off-Screen Menu');
   assert.equal(coach.children.at(-1).className,'progress');
   assert.equal(app.nodes().filter(e=>e.className==='coach-copy-page coach-measure').length,8);
   assert(app.nodes().filter(e=>e.className==='coach-copy-page coach-measure').every(e=>e.attrs['aria-hidden']==='true'));

@@ -31,9 +31,10 @@ main.lesson-view{flex:1 1 0%;min-height:0;padding:clamp(6px,1.1dvh,12px)}
 .navigation{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(54px,auto);gap:6px;flex:none}
 .navigation button{min-height:54px;padding:7px 5px;font-size:clamp(15px,1.15vw,18px);line-height:1.15}
 .coach{
-  flex:1 0 250px;min-width:250px;align-self:stretch;grid-template-rows:minmax(min-content,1fr) 4px;
+  flex:1 0 250px;min-width:250px;align-self:stretch;grid-template-rows:auto minmax(min-content,1fr) 4px;
   padding:10px 12px
 }
+.coach .chapter-heading{color:#bfd3e9;font-size:.86rem;line-height:1.15;font-weight:650}
 .coach .lesson-title{font-size:clamp(1.1rem,1.5vw,1.4rem)}
 /* Width is constrained by both the space available beside the instructions
    and the 16:9 height budget. The coach absorbs any unused horizontal space. */

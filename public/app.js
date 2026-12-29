@@ -176,7 +176,7 @@
       if(lesson.instruction) panel.append(el('p','instruction',lesson.instruction));
       copy.append(panel);
     }
-    coach.append(copy,progress);
+    coach.append(el('p','chapter-heading','Chapter '+active.id+': '+active.title),copy,progress);
     content.append(coach,renderScene(page));
     layout.append(content,controls);main.append(layout);
     heading.focus({preventScroll:true});window.scrollTo(0,0);narrate(page);

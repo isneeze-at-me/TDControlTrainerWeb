@@ -25,6 +25,7 @@ try:
         expect(page.get_by_role('button',name='Speak: Off')).to_be_visible()
         page.get_by_role('button',name='1. Off-Screen Menu').click()
         expect(page.get_by_role('button',name='Next',exact=True)).to_be_disabled()
+        expect(page.locator('.coach > :first-child')).to_have_text('Chapter 1: Off-Screen Menu')
         expect(page.locator('.coach > :last-child')).to_have_class('progress')
         expect(page.locator('.step-label')).to_have_count(0)
         page.get_by_role('button',name='Look Below the Screen').click()
