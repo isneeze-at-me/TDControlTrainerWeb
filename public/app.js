@@ -18,8 +18,8 @@
       if (chapter && Number.isInteger(parsed.checkpoint.page) && parsed.checkpoint.page >= 0 && parsed.checkpoint.page < chapter.pages.length) saved.checkpoint = parsed.checkpoint;
     }
   } catch { /* Storage may be blocked. Training still works. */ }
-  const chaptersPerPage=12;
-  let menuPage=0;
+  const chaptersPerPage=8;
+  let menuPage=Math.floor(Math.max(0,chapters.findIndex(c=>c.id===saved.checkpoint?.chapter))/chaptersPerPage);
   let active = null, index = 0, speechVersion = 0, lessonSpeechButton = null;
   const save = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* No storage, no data loss beyond this session. */ } };
   const el = (tag, cls, content) => {
@@ -74,11 +74,6 @@
     const header=el('div','menu-heading');
     const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
     header.append(heading);
-    if(saved.checkpoint) {
-      const c=chapters.find(ch=>ch.id===saved.checkpoint.chapter);
-      const page=saved.checkpoint.page;
-      header.append(btn('Continue · '+c.title,()=>start(c,page),'primary'));
-    }
     main.append(header);
     const grid=el('div','chapter-grid');
     grid.setAttribute('id','chapter-grid');
@@ -96,9 +91,14 @@
       grid.replaceChildren();
       for(const chapter of chapters.slice(menuPage*chaptersPerPage,(menuPage+1)*chaptersPerPage)){
         const available=!!chapter.pages;
-        const card=btn('',available?()=>start(chapter,0):null,'chapter',!available);
+        const complete=available&&saved.completed.includes(chapter.id);
+        const inProgress=available&&!complete&&saved.checkpoint?.chapter===chapter.id;
+        // Selecting the unfinished chapter resumes it; completed chapters
+        // remain replayable from their first page without a separate Continue.
+        const card=btn('',available?()=>start(chapter,inProgress?saved.checkpoint.page:0):null,'chapter',!available);
+        if(complete)card.setAttribute('data-complete','true');
         card.append(el('span','chapter-title',chapter.id+'. '+chapter.title),el('span','chapter-description',chapter.summary),
-          el('span','chapter-status',available?(saved.completed.includes(chapter.id)?'Completed · replay':'Start lesson'):'Coming soon'));
+          el('span','chapter-status',available?(complete?'Complete':inProgress?'In progress':'Start lesson'):'Coming soon'));
         grid.append(card);
       }
       pageLabel.textContent='Page '+(menuPage+1)+' of '+totalPages;

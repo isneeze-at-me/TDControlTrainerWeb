@@ -30,8 +30,8 @@ function boot(storage=new Map(),navigator={},extraChapters=0){
 }
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
-  assert.equal(app.nodes().filter(e=>e.className==='chapter').length,11);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,10);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,7);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -61,7 +61,7 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   assert(app.nodes().some(e=>e.className==='taskbar'));
   app.button('Menu').click();
   app=boot(app.storage);
-  app.button('Continue · Off-Screen Menu').click();
+  app.chapter().click();
   assert.equal(app.progress(),'Page 3 of 9');
   app.button('Previous').click();
   assert.equal(app.progress(),'Page 2 of 9');
@@ -79,9 +79,9 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   app.button('Next').click();
   assert(app.has('Chapter complete'));
   app.button('Return to chapters').click();
-  assert(app.has('Completed · replay'));
+  assert(app.has('Complete'));
   app=boot(app.storage);
-  assert(app.has('Completed · replay'));
+  assert(app.has('Complete'));
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   app.ids.speech.click();
@@ -94,7 +94,8 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
 test('invalid saved checkpoint is ignored',()=>{
   const app=boot(new Map([['td-control-trainer-web-v1','{"checkpoint":{"chapter":1,"page":999},"completed":[2,1,"1"]}']]));
   assert.equal(app.button('Continue · Off-Screen Menu'),undefined);
-  assert(app.has('Completed · replay'));
+  assert(app.has('Complete'));
+  assert.equal(app.chapter().attrs['data-complete'],'true');
 });
 
 test('mobile OS receives a notice, Windows tablet remains supported',()=>{
@@ -113,7 +114,7 @@ test('mobile OS receives a notice, Windows tablet remains supported',()=>{
 
 test('single expanded layout places all five navigation controls after the simulator',()=>{
   let app=boot(new Map([['td-control-trainer-web-v1','{"speak":false,"maximized":false,"checkpoint":{"chapter":1,"page":1}}']]));
-  app.button('Continue · Off-Screen Menu').click();
+  app.chapter().click();
   assert.equal(app.ids.main.className,'lesson-view');
   assert.equal(app.progress(),'Page 2 of 9');
   const layout=app.nodes().find(e=>e.className==='lesson-grid');
@@ -126,39 +127,51 @@ test('single expanded layout places all five navigation controls after the simul
   assert.equal(app.progress(),'Page 3 of 9');
   app.button('Menu').click();
   app=boot(app.storage);
-  app.button('Continue · Off-Screen Menu').click();
+  app.chapter().click();
   assert.equal(app.progress(),'Page 3 of 9');
   assert.equal(app.ids.main.className,'lesson-view');
 });
 
-test('chapter menu shows at most twelve chapters with stable previous/next pagination',()=>{
+test('chapter menu shows eight chapters per page with stable navigation and no Continue button',()=>{
   let app=boot();
-  assert(app.has('Page 1 of 1'));
+  assert(app.has('Page 1 of 2'));
   assert(app.button('Previous').disabled);
+  assert.equal(app.button('Next').disabled,false);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
+  app.button('Next').click();
+  assert.equal(app.nodes().filter(e=>e.className==='chapter').length,3);
+  assert(app.has('Page 2 of 2'));
   assert(app.button('Next').disabled);
   app=boot(new Map(),{},14);
   const cards=()=>app.nodes().filter(e=>e.className==='chapter');
   const labels=()=>cards().map(e=>e.children[0].textContent);
-  assert.equal(cards().length,12);
-  assert(app.has('Page 1 of 3'));
+  assert.equal(cards().length,8);
+  assert(app.has('Page 1 of 4'));
   assert(app.button('Previous').disabled);
-  assert.equal(app.button('Next').disabled,false);
   app.button('Next').click();
-  assert.equal(cards().length,12);
-  assert.equal(labels()[0],'13. Test Chapter 13');
-  assert(app.has('Page 2 of 3'));
+  assert.equal(cards().length,8);
+  assert.equal(labels()[0],'9. Interaction Menu Details');
+  assert(app.has('Page 2 of 4'));
+  app.button('Next').click();
+  assert.equal(cards().length,8);
+  assert.equal(labels()[0],'17. Test Chapter 17');
   app.button('Next').click();
   assert.equal(cards().length,1);
   assert.equal(labels()[0],'25. Test Chapter 25');
-  assert(app.has('Page 3 of 3'));
+  assert(app.has('Page 4 of 4'));
   assert(app.button('Next').disabled);
   app.button('Previous').click();
-  assert.equal(cards().length,12);
   cards()[0].click();
-  assert(app.has('Chapter 13: Test Chapter 13'));
+  assert(app.has('Chapter 17: Test Chapter 17'));
   app.button('Menu').click();
-  assert(app.has('Page 2 of 3'));
-  app.button('Previous').click();
-  assert.equal(labels()[0],'1. Off-Screen Menu');
-  assert(app.button('Previous').disabled);
+  assert(app.has('Page 3 of 4'));
+  app=boot(app.storage,{},14);
+  assert(app.has('Page 3 of 4'));
+  assert.equal(app.button('Continue · Test Chapter 17'),undefined);
+  app.chapter().click();
+  assert(app.has('Chapter 17: Test Chapter 17'));
+  app.button('Next').click();
+  app.button('Return to chapters').click();
+  assert(app.has('Complete'));
+  assert.equal(app.chapter().attrs['data-complete'],'true');
 });
