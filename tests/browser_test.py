@@ -20,12 +20,20 @@ try:
         page.goto(url)
         expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
         expect(page.locator('.chapter')).to_have_count(8)
+        expect(page.locator('.chapter-icon')).to_have_count(8)
+        for image in page.locator('.chapter-icon').all():
+            expect(image).to_be_visible()
+            assert image.evaluate('(e) => e.complete && e.naturalWidth > 0')
+            expect(image).to_have_attribute('alt','')
         pager=page.get_by_role('navigation',name='Chapter pages')
         expect(pager.get_by_text('Page 1 of 2')).to_be_visible()
         expect(pager.get_by_role('button',name='Previous',exact=True)).to_be_disabled()
         expect(pager.get_by_role('button',name='Next',exact=True)).to_be_enabled()
         pager.get_by_role('button',name='Next',exact=True).click()
         expect(page.locator('.chapter')).to_have_count(3)
+        expect(page.locator('.chapter-icon')).to_have_count(3)
+        for image in page.locator('.chapter-icon').all():
+            assert image.evaluate('(e) => e.complete && e.naturalWidth > 0')
         expect(pager.get_by_text('Page 2 of 2')).to_be_visible()
         expect(pager.get_by_role('button',name='Next',exact=True)).to_be_disabled()
         pager.get_by_role('button',name='Previous',exact=True).click()
@@ -84,6 +92,13 @@ try:
         for width,height in [(912,520),(1024,600),(1140,575),(1180,600),(1260,690),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024),(640,900)]:
             page.set_viewport_size({'width':width,'height':height})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+            menu_grid=page.locator('.chapter-grid').bounding_box()
+            menu_pager=pager.bounding_box()
+            assert menu_pager['y'] - (menu_grid['y'] + menu_grid['height']) >= 14
+            for card in page.locator('.chapter').all():
+                assert card.evaluate('(e) => e.scrollHeight <= e.clientHeight + 1'), (width,height,'clipped chapter card')
+            if width>=900 and height>=520:
+                assert menu_pager['y']+menu_pager['height'] <= height+1,(width,height,'pagination below viewport')
             page.get_by_role('button',name='1. Off-Screen Menu').click()
             expect(page.locator('footer')).not_to_be_visible()
             expect(page.locator('.navigation button')).to_have_count(5)

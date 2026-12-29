@@ -34,6 +34,27 @@
     if (handler) node.addEventListener('click',handler);
     return node;
   };
+  // Use the existing TD Control artwork where a chapter corresponds to a
+  // tool; other chapters use descriptive, trainer-only pictograms.
+  const chapterToolIcons={2:'dashboard',4:'pause',6:'keyboard',7:'switcher',10:'continuous'};
+  const chapterPictograms={
+    1:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 20h8 M12 16v4"/><path stroke="#FFD267" d="m9 10 3 3 3-3"/>',
+    3:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" stroke="#FFD267"/><path d="M12 1v4 M12 19v4 M1 12h4 M19 12h4"/>',
+    5:'<path d="M20 15A8.5 8.5 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/><path stroke="#FFD267" d="M16 3v4 M14 5h4 M21 7v4 M19 9h4"/>',
+    8:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="#FFD267"/>',
+    9:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" stroke="#FFD267"/><path d="M12 3v3 M12 18v3 M3 12h3 M18 12h3"/>',
+    11:'<rect x="7" y="4" width="10" height="16" rx="5"/><path d="M12 4v6 M7 10h10"/><path stroke="#FFD267" d="M3 5l2 2 M21 5l-2 2 M3 12h2 M21 12h-2"/>'
+  };
+  function chapterIcon(chapter){
+    const image=el('img','chapter-icon');
+    image.setAttribute('alt','');
+    image.setAttribute('aria-hidden','true');
+    const tool=chapterToolIcons[chapter.id];
+    const drawing=chapterPictograms[chapter.id]||'<path d="M5 4h7a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 1z M15 7h4v14h-4"/>';
+    image.setAttribute('src',tool?'assets/tdcontrol/'+tool+'.svg?v=1':
+      'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FAFAFA" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+drawing+'</svg>'));
+    return image;
+  }
   const announce = message => {status.textContent = message;};
   const focusHeading = () => {
     const heading=main.querySelector('h1,h2');
@@ -97,7 +118,9 @@
         // remain replayable from their first page without a separate Continue.
         const card=btn('',available?()=>start(chapter,inProgress?saved.checkpoint.page:0):null,'chapter',!available);
         if(complete)card.setAttribute('data-complete','true');
-        card.append(el('span','chapter-title',chapter.id+'. '+chapter.title),el('span','chapter-description',chapter.summary),
+        const titleRow=el('span','chapter-title-row');
+        titleRow.append(chapterIcon(chapter),el('span','chapter-title',chapter.id+'. '+chapter.title));
+        card.append(titleRow,el('span','chapter-description',chapter.summary),
           el('span','chapter-status',available?(complete?'Complete':inProgress?'In progress':'Start lesson'):'Coming soon'));
         grid.append(card);
       }

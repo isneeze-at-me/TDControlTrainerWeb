@@ -144,7 +144,7 @@ test('chapter menu shows eight chapters per page with stable navigation and no C
   assert(app.button('Next').disabled);
   app=boot(new Map(),{},14);
   const cards=()=>app.nodes().filter(e=>e.className==='chapter');
-  const labels=()=>cards().map(e=>e.children[0].textContent);
+  const labels=()=>cards().map(e=>e.children[0].children[1].textContent);
   assert.equal(cards().length,8);
   assert(app.has('Page 1 of 4'));
   assert(app.button('Previous').disabled);
@@ -174,4 +174,22 @@ test('chapter menu shows eight chapters per page with stable navigation and no C
   app.button('Return to chapters').click();
   assert(app.has('Complete'));
   assert.equal(app.chapter().attrs['data-complete'],'true');
+});
+
+test('every chapter has one decorative icon, including later menu pages',()=>{
+  const app=boot();
+  const sources=[];
+  for(let page=0;page<2;page++){
+    for(const card of app.nodes().filter(e=>e.className==='chapter')){
+      const icons=card.all().filter(e=>e.className==='chapter-icon');
+      assert.equal(icons.length,1);
+      assert.equal(icons[0].attrs.alt,'');
+      assert.equal(icons[0].attrs['aria-hidden'],'true');
+      const src=icons[0].attrs.src;
+      assert(src.startsWith('data:image/svg+xml,') || fs.existsSync(path.join(__dirname,'..','public',src.split('?')[0])));
+      sources.push(src);
+    }
+    if(page===0)app.button('Next').click();
+  }
+  assert.equal(new Set(sources).size,11);
 });
