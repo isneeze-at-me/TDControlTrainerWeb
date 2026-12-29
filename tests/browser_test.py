@@ -68,13 +68,31 @@ try:
         expect(page.get_by_role('dialog')).to_be_visible()
         page.get_by_role('button',name='Close',exact=True).click()
         expect(page.get_by_role('dialog')).not_to_be_visible()
-        for width,height in [(390,844),(820,1180),(1920,1080)]:
+        # Supported landscape and portrait Windows display sizes, plus zoomed desktop.
+        for width,height in [(1024,600),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024),(640,900)]:
             page.set_viewport_size({'width':width,'height':height})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             page.get_by_role('button',name='1. Off-Screen Menu').click()
+            coach = page.locator('.coach').bounding_box()
+            simulator = page.locator('.desktop').bounding_box()
+            def verify_geometry():
+                for original, current in [(coach,page.locator('.coach').bounding_box()),(simulator,page.locator('.desktop').bounding_box())]:
+                    for k in ('x','y','width','height'):
+                        assert abs(original[k]-current[k])<1, (width,height,k,original,current)
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                assert abs(page.locator('.desktop').evaluate('(e)=>e.clientWidth/e.clientHeight')-16/9)<.02
+            verify_geometry()
             page.get_by_role('button',name='Look Below the Screen').click()
-            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+            verify_geometry()
+            for step in range(3,10):
+                page.get_by_role('button',name='Next',exact=True).click()
+                verify_geometry()
             page.get_by_role('button',name='Menu',exact=True).click()
+        mobile=browser.new_page(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
+        mobile.goto(url)
+        expect(mobile.get_by_role('heading',name='Use a Windows computer or tablet')).to_be_visible()
+        expect(mobile.locator('.chapter')).to_have_count(0)
+        mobile.close()
         assert not failures, failures
         assert not external, external
         browser.close()

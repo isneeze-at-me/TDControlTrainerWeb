@@ -163,10 +163,22 @@
     progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(active.pages.length));progress.setAttribute('aria-valuenow',String(index+1));
     progress.setAttribute('aria-valuetext','Page '+(index+1)+' of '+active.pages.length);
     const fill=el('div');fill.style.width=((index+1)/active.pages.length*100)+'%';progress.append(fill);
-    const heading=el('h1','lesson-title',page.title);heading.tabIndex=-1;
-    coach.append(heading,el('p','',page.body));
-    if(page.instruction) coach.append(el('p','instruction',page.instruction));
-    coach.append(progress);
+    // All instruction panels share a grid cell: the longest page sets the
+    // chapter's height at the current width and text size. Hidden panels are
+    // excluded from accessibility and narration, and reserve only layout space.
+    const copy=el('div','coach-copy');
+    let heading;
+    for(const [i,lesson] of active.pages.entries()){
+      const current=i===index;
+      const panel=el('div','coach-copy-page'+(current?'':' coach-measure'));
+      if(!current) panel.setAttribute('aria-hidden','true');
+      const title=el(current?'h1':'div','lesson-title',lesson.title);
+      if(current){heading=title;heading.tabIndex=-1;}
+      panel.append(title,el('p','',lesson.body));
+      if(lesson.instruction) panel.append(el('p','instruction',lesson.instruction));
+      copy.append(panel);
+    }
+    coach.append(copy,progress);
     content.append(coach,renderScene(page));
     layout.append(controls,content);main.append(layout);
     heading.focus({preventScroll:true});window.scrollTo(0,0);narrate(page);
@@ -180,5 +192,15 @@
       btn('Return to chapters',()=>showMenu(),'primary'),btn('Replay chapter',()=>start(chapter)));
     main.append(box);focusHeading();
   }
-  showMenu(false);
+  const device=window.navigator;
+  const mobileOS=/Android|iPhone|iPad|iPod|Windows Phone/i.test(device?.userAgent||'') ||
+    (device?.platform==='MacIntel' && device.maxTouchPoints>1);
+  if(mobileOS){
+    speechButton.hidden=true;
+    main.className='menu-view';
+    const notice=el('section','done');
+    notice.append(el('h1','','Use a Windows computer or tablet'),
+      el('p','','TD Control training is designed for a Windows computer or Windows tablet with eye-gaze access. This trainer is not available on mobile devices.'));
+    main.replaceChildren(notice);
+  }else showMenu(false);
 })();

@@ -16,11 +16,11 @@ class Element {
   all(){return [this,...this.children.flatMap(e=>e.all())];}
   click(){if(!this.disabled)this.listeners.click?.();}
 }
-function boot(storage=new Map()){
+function boot(storage=new Map(),navigator={}){
   const ids=Object.fromEntries(['main','speech','announcement','privacy-dialog','privacy','close-privacy'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
   const spoken=[];
-  const window={speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
+  const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
   const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
   for(const file of ['lessons.js','app.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public',file),'utf8'),context);
   const nodes=()=>ids.main.all();
@@ -35,6 +35,9 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   assert(app.nodes().some(e=>e.className==='desktop'));
   const coach=app.nodes().find(e=>e.className==='coach');
   assert.equal(coach.children.at(-1).className,'progress');
+  assert.equal(app.nodes().filter(e=>e.className==='coach-copy-page coach-measure').length,8);
+  assert(app.nodes().filter(e=>e.className==='coach-copy-page coach-measure').every(e=>e.attrs['aria-hidden']==='true'));
+  assert.equal(app.nodes().filter(e=>e.tag==='h1').length,1);
   assert(!app.has('Page 1 of 9'));
   assert.equal(app.nodes().filter(e=>e.className==='desktop-shortcut').length,4);
   assert(app.button('Restart Lesson'));
@@ -88,4 +91,18 @@ test('invalid saved checkpoint is ignored',()=>{
   const app=boot(new Map([['td-control-trainer-web-v1','{"checkpoint":{"chapter":1,"page":999},"completed":[2,1,"1"]}']]));
   assert.equal(app.button('Continue · Off-Screen Menu'),undefined);
   assert(app.has('Completed · replay'));
+});
+
+test('mobile OS receives a notice, Windows tablet remains supported',()=>{
+  for(const device of [
+    {userAgent:'Mozilla/5.0 (Linux; Android 14)'},
+    {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)'},
+    {userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X)',platform:'MacIntel',maxTouchPoints:5}
+  ]){
+    const app=boot(new Map(),device);
+    assert(app.has('Use a Windows computer or tablet'));
+    assert.equal(app.chapter(),undefined);
+    assert.equal(app.ids.speech.hidden,true);
+  }
+  assert(boot(new Map(),{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',platform:'Win32',maxTouchPoints:10}).chapter());
 });
