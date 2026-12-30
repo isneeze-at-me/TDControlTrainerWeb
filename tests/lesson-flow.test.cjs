@@ -229,7 +229,9 @@ test('Chapter 2 starts with two guided simulation actions before Dashboard revie
     const heading=app.nodes().find(e=>e.tag==='h1');
     assert.equal(heading.attrs['data-warning'],['Sleep','Exit or Restart'].includes(name)?'true':undefined);
     if(['Sleep','Exit or Restart'].includes(name)){
-      assert.equal(heading.attrs['aria-label'],'Warning: '+name);
+      assert.equal(heading.attrs['aria-label'],name);
+      assert.equal(heading.children[0].className,'warning-icon');
+      assert.equal(heading.children[0].attrs['aria-hidden'],'true');
       assert(app.spoken.at(-1).startsWith(name+'.'));
     }
     assert.equal(app.nodes().filter(e=>e.className?.startsWith('dashboard-tool')&&e.tag==='button').length,0);
