@@ -4,25 +4,92 @@
   const tools = window.TRAINER_MENU;
   const dashboardTools = window.TRAINER_DASHBOARD;
   const key = 'td-control-trainer-web-v1';
+  const choiceKey = 'td-control-trainer-storage-choice-v1';
   const main = document.querySelector('#main');
   const speechButton = document.querySelector('#speech');
   const status = document.querySelector('#announcement');
   const synth = window.speechSynthesis;
   const defaults = () => ({speak:true, checkpoint:null, completed:[]});
-  let saved = defaults();
+  let saved = defaults(), remember = false, sessionChanged = false;
+  let rememberButton = null;
+  function readSaved() {
+    const data = defaults();
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key));
+      if (parsed && typeof parsed === 'object') {
+        data.speak = parsed.speak !== false;
+        data.completed = Array.isArray(parsed.completed) ? parsed.completed.filter(id => chapters.some(c => c.id === id && c.pages)) : [];
+        const chapter = chapters.find(c => c.id === parsed.checkpoint?.chapter && c.pages);
+        if (chapter && Number.isInteger(parsed.checkpoint.page) && parsed.checkpoint.page >= 0 && parsed.checkpoint.page < chapter.pages.length) data.checkpoint = parsed.checkpoint;
+      }
+    } catch { /* Missing, invalid or blocked storage. */ }
+    return data;
+  }
   try {
-    const parsed = JSON.parse(localStorage.getItem(key));
-    if (parsed && typeof parsed === 'object') {
-      saved.speak = parsed.speak !== false;
-      saved.completed = Array.isArray(parsed.completed) ? parsed.completed.filter(id => chapters.some(c => c.id === id && c.pages)) : [];
-      const chapter = chapters.find(c => c.id === parsed.checkpoint?.chapter && c.pages);
-      if (chapter && Number.isInteger(parsed.checkpoint.page) && parsed.checkpoint.page >= 0 && parsed.checkpoint.page < chapter.pages.length) saved.checkpoint = parsed.checkpoint;
-    }
+    remember = localStorage.getItem(choiceKey) === 'on';
+    if (remember) saved = readSaved();
   } catch { /* Storage may be blocked. Training still works. */ }
   const chaptersPerPage=8;
-  let menuPage=Math.floor(Math.max(0,chapters.findIndex(c=>c.id===saved.checkpoint?.chapter))/chaptersPerPage);
+  const checkpointMenuPage=()=>Math.floor(Math.max(0,chapters.findIndex(c=>c.id===saved.checkpoint?.chapter))/chaptersPerPage);
+  let menuPage=checkpointMenuPage();
   let active = null, index = 0, speechVersion = 0, lessonSpeechButton = null;
-  const save = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch { /* No storage, no data loss beyond this session. */ } };
+  function updateRemember() {
+    if (!rememberButton) return;
+    rememberButton.textContent='Remember progress: '+(remember?'On':'Off');
+    rememberButton.setAttribute('aria-pressed',String(remember));
+  }
+  function save() {
+    sessionChanged = true;
+    if (!remember) return;
+    try {
+      // A privacy reset or withdrawal in another tab must not recreate data.
+      if (localStorage.getItem(choiceKey) !== 'on') {
+        remember=false;updateRemember();return;
+      }
+      localStorage.setItem(key, JSON.stringify(saved));
+    } catch {
+      remember=false;updateRemember();
+      announce('Could not save progress to this browser. Training continues for this visit.');
+    }
+  }
+  function toggleRemember() {
+    let message;
+    if (remember) {
+      remember=false;
+      try {
+        localStorage.removeItem(choiceKey);
+        localStorage.removeItem(key);
+        if (localStorage.getItem(choiceKey)!==null || localStorage.getItem(key)!==null) throw new Error('Storage not cleared');
+        message='Saving is off. Saved data was removed. Progress is kept only for this visit.';
+      } catch {
+        message='Saving is off for this visit, but stored data could not be confirmed cleared. Use your browser’s site-data settings.';
+      }
+    } else {
+      // Only read legacy progress after an explicit opt-in, and never replace
+      // progress the learner has already made during this visit.
+      const next = sessionChanged ? saved : readSaved();
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(choiceKey, 'on');
+        remember=true;saved=next;
+        if(!sessionChanged)menuPage=checkpointMenuPage();
+        updateSpeech();
+        message='Saving is on. Progress and your speech preference will be remembered on this device.';
+      } catch {
+        try {localStorage.removeItem(choiceKey);localStorage.removeItem(key);} catch {}
+        remember=false;
+        message='Browser storage could not be enabled. Training still works for this visit.';
+      }
+    }
+    showMenu(false);
+    rememberButton.focus({preventScroll:true});
+    announce(message);
+  }
+  window.addEventListener('storage', event=>{
+    if ((event.key===choiceKey && event.newValue!=='on') || event.key===null) {
+      remember=false;updateRemember();
+    }
+  });
   const el = (tag, cls, content) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -96,7 +163,14 @@
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');
     const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
-    header.append(heading);
+    const rememberSetting=el('div','remember-setting');
+    const rememberDescription=el('p','','Optional: Save progress and your speech preference on this device. Off keeps them for this visit only.');
+    rememberDescription.setAttribute('id','remember-description');
+    rememberButton=btn('',toggleRemember);
+    rememberButton.setAttribute('aria-describedby','remember-description');
+    updateRemember();
+    rememberSetting.append(rememberButton,rememberDescription);
+    header.append(heading,rememberSetting);
     main.append(header);
     const grid=el('div','chapter-grid');
     grid.setAttribute('id','chapter-grid');

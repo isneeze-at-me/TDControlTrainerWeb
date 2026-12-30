@@ -203,3 +203,9 @@ main.menu-view:has(.chapter-grid){display:flex;flex-direction:column}
 .privacy-page .header-resource-link{white-space:normal}
 .privacy-page .footer-resource-link{white-space:normal}
 @media(max-width:420px){.privacy-view{padding:12px}.privacy-view section{padding:12px}.privacy-actions button{width:100%}}
+
+/* Optional, device-local progress saving. */
+.remember-setting{flex:0 1 320px;min-width:0;max-width:100%}
+.remember-setting button{width:100%;min-height:48px;white-space:normal;line-height:1.25;padding:8px 12px}
+.menu-heading .remember-setting p{font-size:.85rem;line-height:1.35;margin-top:6px}
+@media(max-width:760px){.remember-setting{flex-basis:100%;width:100%}}

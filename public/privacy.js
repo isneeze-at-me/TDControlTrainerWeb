@@ -1,6 +1,7 @@
 'use strict';
 (() => {
   const key = 'td-control-trainer-web-v1';
+  const choiceKey = 'td-control-trainer-storage-choice-v1';
   const clear = document.querySelector('#privacy-clear');
   const confirm = document.querySelector('#privacy-confirm');
   const cancel = document.querySelector('#privacy-cancel');
@@ -25,8 +26,9 @@
   confirmClear.addEventListener('click', () => {
     let message;
     try {
+      localStorage.removeItem(choiceKey);
       localStorage.removeItem(key);
-      message = localStorage.getItem(key) === null
+      message = localStorage.getItem(key) === null && localStorage.getItem(choiceKey) === null
         ? 'Saved trainer data cleared from this browser.'
         : 'Could not confirm that the saved data was cleared. Use your browser’s site-data settings.';
     } catch {

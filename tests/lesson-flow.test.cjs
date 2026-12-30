@@ -16,12 +16,13 @@ class Element {
   all(){return [this,...this.children.flatMap(e=>e.all())];}
   click(){if(!this.disabled)this.listeners.click?.();}
 }
-function boot(storage=new Map(),navigator={},extraChapters=0){
+const key='td-control-trainer-web-v1',choiceKey='td-control-trainer-storage-choice-v1';
+function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0){
   const ids=Object.fromEntries(['main','speech','announcement'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
   const spoken=[];
   const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
-  const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
+  const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','lessons.js'),'utf8'),context);
   for(let i=0;i<extraChapters;i++)window.TRAINER_CHAPTERS.push({id:12+i,title:'Test Chapter '+(12+i),summary:'Pagination fixture',pages:[{title:'Test',body:'Test',scene:'practice'}]});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','app.js'),'utf8'),context);
@@ -92,7 +93,7 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   assert.equal(app.ids.speech.textContent,'Speak: Off');
 });
 test('invalid saved checkpoint is ignored',()=>{
-  const app=boot(new Map([['td-control-trainer-web-v1','{"checkpoint":{"chapter":1,"page":999},"completed":[2,1,"1"]}']]));
+  const app=boot(new Map([[choiceKey,'on'],['td-control-trainer-web-v1','{"checkpoint":{"chapter":1,"page":999},"completed":[2,1,"1"]}']]));
   assert.equal(app.button('Continue · Off-Screen Menu'),undefined);
   assert(app.has('Complete'));
   assert.equal(app.chapter().attrs['data-complete'],'true');
@@ -113,7 +114,7 @@ test('mobile OS receives a notice, Windows tablet remains supported',()=>{
 });
 
 test('single expanded layout places all five navigation controls after the simulator',()=>{
-  let app=boot(new Map([['td-control-trainer-web-v1','{"speak":false,"maximized":false,"checkpoint":{"chapter":1,"page":1}}']]));
+  let app=boot(new Map([[choiceKey,'on'],['td-control-trainer-web-v1','{"speak":false,"maximized":false,"checkpoint":{"chapter":1,"page":1}}']]));
   app.chapter().click();
   assert.equal(app.ids.main.className,'lesson-view');
   assert.equal(app.progress(),'Page 2 of 9');
@@ -142,7 +143,7 @@ test('chapter menu shows eight chapters per page with stable navigation and no C
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,3);
   assert(app.has('Page 2 of 2'));
   assert(app.button('Next').disabled);
-  app=boot(new Map(),{},14);
+  app=boot(new Map([[choiceKey,'on']]),{},14);
   const cards=()=>app.nodes().filter(e=>e.className==='chapter');
   const labels=()=>cards().map(e=>e.children[0].children[1].textContent);
   assert.equal(cards().length,8);
@@ -256,4 +257,51 @@ test('Chapter 2 starts with two guided simulation actions before Dashboard revie
   chapter.click();
   assert.equal(app.progress(),'Page 1 of 14');
   assert.equal(app.button('Next').disabled,true);
+});
+
+
+test('saving is off by default, including on reload; opt-in saves current session and withdrawal clears both keys',()=>{
+  const storage=new Map([['unrelated','keep']]);
+  let app=boot(storage);
+  assert.equal(app.button('Remember progress: Off').attrs['aria-pressed'],'false');
+  app.ids.speech.click();
+  app.chapter().click();
+  app.button('↓  Look Below the Screen').click();
+  app.button('Menu').click();
+  assert(app.has('In progress'));
+  assert.equal(storage.size,1);
+  app.button('Remember progress: Off').click();
+  assert.equal(app.button('Remember progress: On').attrs['aria-pressed'],'true');
+  assert.equal(storage.get(choiceKey),'on');
+  assert.equal(JSON.parse(storage.get(key)).checkpoint.page,1);
+  app=boot(storage);
+  assert(app.has('In progress'));
+  assert.equal(app.ids.speech.textContent,'Speak: Off');
+  app.button('Remember progress: On').click();
+  assert(!storage.has(key));assert(!storage.has(choiceKey));
+  assert.equal(storage.get('unrelated'),'keep');
+  assert(app.has('In progress'));
+  app.chapter().click();
+  assert.equal(app.progress(),'Page 2 of 9');
+  app.button('Menu').click();
+  assert(!storage.has(key));
+  app=boot(storage);
+  assert(!app.has('In progress'));assert.equal(app.ids.speech.textContent,'Speak: On');
+});
+
+test('legacy saved progress stays unread until explicit opt-in',()=>{
+  const legacy=JSON.stringify({speak:false,checkpoint:{chapter:1,page:2},completed:[]});
+  const storage=new Map([[key,legacy]]);
+  const get=storage.get.bind(storage);
+  const reads=[];
+  storage.get=k=>{reads.push(k);return get(k)};
+  let app=boot(storage);
+  assert(!app.has('In progress'));assert.equal(app.ids.speech.textContent,'Speak: On');
+  assert(!reads.includes(key));assert.equal(storage.size,1);
+  app.button('Remember progress: Off').click();
+  assert(app.has('In progress'));assert.equal(app.ids.speech.textContent,'Speak: Off');
+  assert.equal(get(choiceKey),'on');
+  storage.delete(choiceKey);storage.delete(key);
+  app.chapter().click();
+  assert(!storage.has(key));assert(!storage.has(choiceKey));
 });
