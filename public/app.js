@@ -69,7 +69,7 @@
       synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
     if (!voice) {announce('Local speech voice unavailable. Written instructions are always available.');return;}
     const version=speechVersion;
-    const pieces=[(page.warning?'Warning: ':'')+page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
+    const pieces=[page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
     const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
     utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
     utterance.onerror=()=>{if(version===speechVersion) announce('Speech unavailable. Continue with the written instructions.');};
