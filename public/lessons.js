@@ -25,7 +25,7 @@ window.TRAINER_CHAPTERS = [
     {title:'Help',body:'If you’re not sure how to use a Dashboard control, Help explains the available features.',scene:'dashboard',highlight:'help'},
     {title:'Exit or Restart',warning:true,body:'Exit or Restart affects TD Control itself, not just this menu. Exiting may leave you without eye-gaze control. Make sure you have a reliable way to restart TD Control before using this option.',scene:'dashboard',highlight:'exit'},
     {title:'Close',body:"Use Close when you’re finished with the Dashboard. It takes you back to what you were doing without turning off TD Control.",scene:'dashboard',highlight:'close'},
-    {title:'Practice',body:"Try opening the real Dashboard from the Off-Screen Menu. When you’re done, use Close, not Exit or Restart, to return to the trainer.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
+    {title:'Practice',body:"Try opening the real Dashboard from the Off-Screen Menu.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
   ]},
   {id:3,title:'Quick Calibrate',summary:'Learn how to check and improve accuracy.'},
   {id:4,title:'Pause Gaze',summary:'Rest your eyes and resume when ready.'},

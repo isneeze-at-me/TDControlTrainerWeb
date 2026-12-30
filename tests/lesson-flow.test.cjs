@@ -245,7 +245,8 @@ test('Chapter 2 starts with two guided simulation actions before Dashboard revie
   assert.equal(app.progress(),'Page 14 of 14');
   assert(app.has('When you’re done practicing, select Next to return to the main menu.'));
   assert.equal(app.nodes().filter(e=>e.className==='dashboard-review').length,0);
-  assert.match(app.spoken.at(-1),/use Close, not Exit or Restart/);
+  assert.match(app.spoken.at(-1),/select Next to return to the main menu/);
+  assert.doesNotMatch(app.spoken.at(-1),/use Close, not Exit or Restart/);
   app.button('Next').click();
   assert(app.has('Choose a chapter'));
   const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard');
