@@ -17,6 +17,9 @@ class Element{
   constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.listeners={};this.style={};this.textContent='';this.className='';this.disabled=false;}
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children=nodes;}
+  replaceChild(node,old){const i=this.children.indexOf(old);if(i<0)throw new Error("Missing child");this.children[i]=node;return old;}
+  removeChild(node){const i=this.children.indexOf(node);if(i<0)throw new Error("Missing child");this.children.splice(i,1);return node;}
+  removeAttribute(k){delete this.attrs[k];}
   setAttribute(k,v){this.attrs[k]=v;}
   addEventListener(k,fn){metrics.listeners++;this.listeners[k]=fn;}
   all(){return [this,...this.children.flatMap(n=>n.all())];}

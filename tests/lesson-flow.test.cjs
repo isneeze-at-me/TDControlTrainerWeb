@@ -7,6 +7,9 @@ class Element {
   constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.listeners={};this.style={};this.textContent='';this.disabled=false;}
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children=nodes;}
+  replaceChild(node,old){const i=this.children.indexOf(old);if(i<0)throw new Error("Missing child");this.children[i]=node;return old;}
+  removeChild(node){const i=this.children.indexOf(node);if(i<0)throw new Error("Missing child");this.children.splice(i,1);return node;}
+  removeAttribute(k){delete this.attrs[k];}
   addEventListener(event,handler){this.listeners[event]=handler;}
   setAttribute(k,v){this.attrs[k]=v;}
   focus(){this.focused=true;}
@@ -423,4 +426,78 @@ test('cramped simulator actions switch to the large equivalent even outside the 
   app.chapter().click();
   assert.equal(app.ids.main.className,'lesson-view scroll-layout');
   assert(app.button('Reveal Off-Screen Menu'));
+});
+
+
+test('chapter shell, measurement panels, navigation and review icons are reused without stale lesson state',()=>{
+  const app=boot();
+  const find=cls=>app.nodes().find(e=>e.className===cls);
+  const heading=()=>app.nodes().find(e=>e.tag==='h1');
+  app.chapter().click();
+  const shell=find('lesson-grid'),coach=find('coach'),nav=find('navigation'),copy=find('coach-copy');
+  const hidden=copy.children[2],prev=app.button('Previous'),next=app.button('Next'),firstHeading=heading();
+  const detachedAction=app.button('↓  Look Below the Screen');
+  detachedAction.click();
+  assert.equal(find('lesson-grid'),shell);
+  assert.equal(find('coach'),coach);
+  assert.equal(find('navigation'),nav);
+  assert.equal(copy.children[2],hidden);
+  assert.equal(app.button('Next'),next);
+  assert.equal(app.button('Previous'),prev);
+  assert.notEqual(heading(),firstHeading);
+  assert(heading().focused);
+  assert.equal(next.disabled,false);
+  assert.equal(next.attrs['aria-describedby'],undefined);
+  const desktop=find('desktop'),strip=find('tool-strip'),help=strip.children[0],keyboard=strip.children[1];
+  next.click();
+  assert.equal(find('desktop'),desktop);
+  assert.equal(find('tool-strip'),strip);
+  assert.equal(strip.children[0],help);
+  assert.equal(help.className,'tool highlight');
+  next.click();
+  assert.equal(help.className,'tool');
+  assert.equal(keyboard.className,'tool highlight');
+  assert.equal(keyboard.attrs['aria-label'],'Keyboard, highlighted');
+  prev.click();prev.click();
+  assert.equal(find('desktop'),desktop);
+  assert.equal(help.className,'tool');
+  assert.equal(help.attrs['aria-label'],'Help');
+  assert.equal(find('simulation-cue'),undefined);
+  app.button('Restart Lesson').click();
+  assert.equal(find('lesson-grid'),shell);
+  assert.equal(app.progress(),'Page 1 of 9');
+  assert.equal(next.disabled,true);
+  assert.equal(next.attrs['aria-describedby'],'lesson-action-instruction');
+  detachedAction.click(); // action from a discarded scene must not advance
+  assert.equal(app.progress(),'Page 1 of 9');
+  app.button('↓  Look Below the Screen').click();
+  app.button('Menu').click();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard').click();
+  assert.notEqual(find('lesson-grid'),shell);
+  detachedAction.click();
+  assert.equal(app.progress(),'Page 1 of 14');
+});
+
+test('dashboard preserves ten icon nodes through forward/backward review and clears highlights',()=>{
+  const app=boot();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard').click();
+  app.button('↓  Look Below the Screen').click();
+  const action=app.nodes().find(e=>e.className==='tool tool-action action');
+  action.click();
+  const dashboard=app.nodes().find(e=>e.className==='dashboard-review');
+  const tools=dashboard.children[0].children.slice();
+  for(let i=0;i<10;i++){
+    app.button('Next').click();
+    assert.equal(app.nodes().find(e=>e.className==='dashboard-review'),dashboard);
+    assert.deepEqual(dashboard.children[0].children,tools);
+    assert.equal(tools.filter(e=>e.className==='dashboard-tool highlight').length,1);
+  }
+  for(let i=0;i<10;i++)app.button('Previous').click();
+  assert.equal(app.progress(),'Page 3 of 14');
+  assert.equal(tools.filter(e=>e.className==='dashboard-tool highlight').length,0);
+  assert.equal(app.nodes().find(e=>e.className==='simulation-cue'),undefined);
+  app.button('Previous').click();
+  assert.equal(app.progress(),'Page 2 of 14');
+  action.click();
+  assert.equal(app.progress(),'Page 2 of 14');
 });

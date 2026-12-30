@@ -155,3 +155,28 @@ The profiler measures cold navigation, idle main menu, idle dashboard with narra
 Prioritize lazy responsive DOM and chapter-level reuse of the lesson shell, measurement panels and simulator. Next, consolidate observed layout work. Treat voice caching and duplicate save suppression as smaller improvements. Leave gradients, compression, file splitting and other micro-optimizations until a real Windows profile shows a measurable need. The best near-term goal is fewer allocations per action and a stable retained-memory plateau; there is no evidence that this trainer needs a heavyweight architecture or a visual downgrade.
 
 **Verification:** 27 existing unit/static tests passed. Structural profiling exercised 2,300 lesson views and balanced observer cleanup. Browser executable was unavailable, so actual RAM/CPU/GPU percentages, heap trends and Windows hardware efficiency remain open.
+
+## 6. Optimization stage 1: reusable chapter layout (Test)
+
+Implemented chapter-lifetime reuse of the lesson shell, five navigation buttons, progress indicator, instruction sizing panels, and layout observer. Consecutive review pages reuse the mounted Off-Screen Menu or Dashboard diagram and update just the highlighted tool, visual cue and accessible names. Scenes are replaced when the required interaction/structure changes. The active page gets a fresh heading for screen-reader focus, and its sizing panel is temporarily detached while the other sizing panels remain mounted. The current chapter's small additional cached panel is disposed with the rest of the view on returning to the menu; full lesson DOM trees are not retained across chapters. The scroll fallback stays stable throughout the current chapter and can return to fixed layout on a viewport resize. Stale action callbacks from discarded scenes cannot advance the new page.
+
+### Measured before/after structural comparison
+
+Same `node tools/profile_structure.cjs 100` workload: 100 complete replays / 2,300 lesson screens, including menu returns where indicated. Mock DOM measurements only, not actual RAM or CPU percentages.
+
+| Metric | Original | Reuse | Reduction |
+|---|---:|---:|---:|
+| All element creations (100 replays) | 286,700 | 58,600 | 79.6% |
+| Lesson element creations per full traversal | 2,753 | 472 | 82.9% |
+| Chapter 1 lesson element creations | 916 | 190 | 79.3% |
+| Chapter 2 lesson element creations | 1,837 | 282 | 84.6% |
+| Element listener registrations | 12,900 | 2,400 | 81.4% |
+| ResizeObserver creations/disconnects | 2,300 / 2,300 | 200 / 200 | 91.3% fewer |
+| Observation registrations | 34,600 | 3,100 | 91.0% fewer |
+| Geometry reads | 9,200 | 9,200 | Unchanged |
+| Size-property reads | 27,600 | 27,600 | Unchanged |
+| Progress storage writes | 2,500 | 2,500 | Unchanged |
+
+The steady menu returned to 57 elements with zero active observers after the stress run. Peak observer targets per chapter increase by one (17 to 18 for Chapter 2) because the reusable current panel and detached measurement panel are both tracked. This is a small bounded retention tradeoff, not an unbounded cache. The same-scene review transitions now create just a few new elements (typically the active heading and paragraph). The 29 automated tests pass, including shell and icon identity, backward navigation, stale action rejection, focus and warning semantics.
+
+This change targets **allocation and observer churn**, not a measured reduction in actual RAM or CPU. Geometry reads, storage and speech calls are intentionally unchanged at this stage. The existing hidden responsive alternatives are still rendered, and visual layout, real hardware and actual browser memory measurements remain to be verified; the local browser test could not launch because Chromium is unavailable. Next stage: lazily create responsive alternatives only when reflow is required, followed by coalescing resize work after verification.

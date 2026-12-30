@@ -180,11 +180,11 @@
   // reload to obtain the current saved state, rather than resurrecting data
   // that the user may have cleared on the privacy page.
   window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload();});
-  let lessonLayoutObserver=null, resizeLesson=null;
+  let lessonLayoutObserver=null, resizeLesson=null, lessonView=null;
   window.addEventListener('resize',()=>resizeLesson?.());
   function stopLessonLayout(){lessonLayoutObserver?.disconnect();lessonLayoutObserver=null;resizeLesson=null;}
   function showMenu(moveFocus=true) {
-    stopLessonLayout();
+    stopLessonLayout();lessonView=null;
     announce('');document.title='TD Control Trainer';
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');
@@ -239,7 +239,7 @@
   function advance(source) {
     if(!active) return;
     const page=active.pages[index];
-    if(page.action && source!==page.action) return;
+    if(source!==(page.action||'next')) return;
     if(index+1<active.pages.length){index++;renderLesson();}
     else complete();
   }
@@ -249,13 +249,15 @@
     // The diagram already exposes the tool names and highlight to assistive
     // technology. This is a larger visual equivalent, not a second AT list.
     list.setAttribute('aria-hidden','true');
+    const refs=[];
     for(const tool of items){
       const item=el('li',page.highlight===tool.id?'highlighted':'');
       const img=el('img');img.setAttribute('src','assets/tdcontrol/'+tool.id+'.svg?v=1');img.setAttribute('alt','');
-      item.append(img,el('span','',tool.label+(page.highlight===tool.id?' (highlighted)':'')));
-      list.append(item);
+      const label=el('span','',tool.label+(page.highlight===tool.id?' (highlighted)':''));
+      item.append(img,label);
+      refs.push({tool,item,label});list.append(item);
     }
-    scene.append(list);
+    scene.append(list);return refs;
   }
   function simulationCue(text){
     const cue=el('span','simulation-cue',text);
@@ -267,12 +269,14 @@
   function renderScene(page) {
     const scene=el('section','scene');scene.setAttribute('aria-label','Interactive desktop practice area');
     const desktop=el('div','desktop');
+    const perform=id=>{if(lessonView?.scene===scene)advance(id);};
+    scene.reviewItems=[];scene.reflowItems=[];scene.reviewCue=null;
     if(page.scene==='dashboard'){
-      desktop.append(renderDashboard(page));
+      desktop.append(renderDashboard(page,scene.reviewItems));
       const reviewed=dashboardTools.find(tool=>tool.id===page.highlight);
-      if(reviewed)desktop.append(simulationCue('Review: '+reviewed.label));
+      if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
       scene.append(desktop);
-      appendReflowTools(scene,dashboardTools,page);
+      scene.reflowItems=appendReflowTools(scene,dashboardTools,page);
       return scene;
     }
     const wallpaper=el('div','desktop-wallpaper');wallpaper.setAttribute('aria-hidden','true');
@@ -287,8 +291,8 @@
     desktop.append(shortcuts);
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
-    else if(reviewed)desktop.append(simulationCue('Review: '+reviewed.label));
-    else if(!page.action)desktop.append(el('div','scene-label','Practice desktop'));
+    else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
+    else if(!page.action){scene.reviewCue=el('div','scene-label','Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -297,12 +301,12 @@
     taskbar.append(taskItems,el('span','tray','◈  ▰  2:30 PM'));
     desktop.append(taskbar);
     if(page.scene==='reveal'){
-      desktop.append(btn('↓  Look Below the Screen',()=>advance('reveal'),'reveal action'));
+      desktop.append(btn('↓  Look Below the Screen',()=>perform('reveal'),'reveal action'));
     }else if(page.scene==='menu'){
       const strip=el('div','tool-strip');strip.setAttribute('role',page.action?'group':'list');strip.setAttribute('aria-label','Off-Screen Menu tools');
       for(const tool of tools){
         const actionable=page.action===tool.id;
-        const item=actionable?btn('',()=>advance(tool.id),'tool tool-action action'):
+        const item=actionable?btn('',()=>perform(tool.id),'tool tool-action action'):
           el('div','tool'+(tool.id===page.highlight?' highlight':''));
         if(!actionable)item.setAttribute('role',page.action?'img':'listitem');
         const glyph=el('img','glyph');
@@ -312,6 +316,7 @@
         item.append(glyph,el('span','sr-only',tool.label));
         item.setAttribute('aria-label',tool.label+(!actionable&&tool.id===page.highlight?', highlighted':''));
         item.setAttribute('title',tool.label);
+        if(!page.action)scene.reviewItems.push({tool,item});
         strip.append(item);
       }
       if(page.action==='dashboard'){
@@ -322,12 +327,12 @@
       desktop.append(strip);
     }
     scene.append(desktop);
-    if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>advance('reveal'),'reflow-action action'));
-    if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>advance('dashboard'),'reflow-action action'));
-    if(page.scene==='menu'&&!page.action)appendReflowTools(scene,tools,page);
+    if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
+    if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
+    if(page.scene==='menu'&&!page.action)scene.reflowItems=appendReflowTools(scene,tools,page);
     return scene;
   }
-  function renderDashboard(page){
+  function renderDashboard(page,refs){
     const panel=el('div','dashboard-review');
     const layout=el('div','dashboard-tools');
     layout.setAttribute('role','list');
@@ -345,105 +350,164 @@
       glyph.setAttribute('aria-hidden','true');
       icon.append(glyph);
       item.append(icon,el('span','dashboard-label',tool.label));
-      layout.append(item);
+      refs.push({tool,item});layout.append(item);
     }
     panel.append(layout);
     return panel;
   }
-  function watchLessonLayout(coach,copy,controls,scene){
+  // Reuse the review diagram while its structure stays the same. Only
+  // change the highlight, accessible label and corresponding visual cue.
+  function updateReviewScene(scene,page){
+    const desktop=scene.children[0];
+    const base=page.scene==='dashboard'?'dashboard-tool':'tool';
+    let reviewed;
+    for(const {tool,item} of scene.reviewItems){
+      const highlighted=page.highlight===tool.id;
+      if(highlighted)reviewed=tool;
+      item.className=base+(highlighted?' highlight':'');
+      item.setAttribute('aria-label',tool.label+(highlighted?', highlighted':''));
+    }
+    for(const {tool,item,label} of scene.reflowItems){
+      const highlighted=page.highlight===tool.id;
+      item.className=highlighted?'highlighted':'';
+      label.textContent=tool.label+(highlighted?' (highlighted)':'');
+    }
+    if(reviewed){
+      if(!scene.reviewCue){
+        scene.reviewCue=simulationCue('Review: '+reviewed.label);
+        desktop.append(scene.reviewCue);
+      }else if(scene.reviewCue.className!=='simulation-cue'){
+        const cue=simulationCue('Review: '+reviewed.label);
+        desktop.replaceChild(cue,scene.reviewCue);scene.reviewCue=cue;
+      }else scene.reviewCue.textContent='Review: '+reviewed.label;
+    }else if(page.scene==='menu'){
+      if(scene.reviewCue?.className!=='scene-label'){
+        const label=el('div','scene-label','Practice desktop');
+        if(scene.reviewCue)desktop.replaceChild(label,scene.reviewCue);else desktop.append(label);
+        scene.reviewCue=label;
+      }
+    }else if(scene.reviewCue){
+      desktop.removeChild(scene.reviewCue);scene.reviewCue=null;
+    }
+  }
+  function watchLessonLayout(view){
+    const {coach,copy,controls}=view;
     if(!window.matchMedia || !coach.getBoundingClientRect)return;
     const narrow=window.matchMedia('(max-width:47.5em), (max-height:28em)');
     const overflows=node=>node.scrollHeight>node.clientHeight+2 || node.scrollWidth>node.clientWidth+2;
     function check(){
-      if(main.className.includes('scroll-layout'))return;
+      if(lessonView!==view || main.className.includes('scroll-layout'))return;
       const controlBounds=controls.getBoundingClientRect();
       const coachBounds=coach.getBoundingClientRect();
-      const sceneBounds=scene.getBoundingClientRect();
-      const desktopWidth=scene.children[0]?.getBoundingClientRect()?.width;
-      // If a short viewport leaves too little real space between simulated
-      // controls, use the scrolling layout with its large alternative action.
-      const crampedAction=active?.pages.some(lesson=>lesson.action) && desktopWidth>0 && desktopWidth<400;
+      const sceneBounds=view.scene.getBoundingClientRect();
+      const desktopWidth=view.scene.children[0]?.getBoundingClientRect()?.width;
+      const crampedAction=view.hasActions && desktopWidth>0 && desktopWidth<400;
       if(narrow.matches || crampedAction || overflows(coach) || overflows(copy) || overflows(controls) ||
          coachBounds.bottom>controlBounds.top+2 || sceneBounds.bottom>controlBounds.top+2 ||
          controlBounds.bottom>window.innerHeight+2){
         main.className='lesson-view scroll-layout';
       }
     }
+    view.checkLayout=check;
     resizeLesson=()=>{
+      if(lessonView!==view)return;
       main.className='lesson-view';
       check();
     };
     resizeLesson();
-    // Font and user stylesheet changes can expand content without a viewport
-    // resize. Observe the natural text panels as well as their containers.
+    // The stable panels stay observed for the life of this chapter. A
+    // detached measurement panel is reattached when that page stops being current.
     if(window.ResizeObserver){
       lessonLayoutObserver=new window.ResizeObserver(check);
-      for(const node of [coach,copy,controls,...copy.children])lessonLayoutObserver.observe(node);
+      for(const node of [coach,copy,controls,view.currentPanel,...view.measurements])lessonLayoutObserver.observe(node);
     }
   }
+  function instructionPanel(panel,lesson,current){
+    const title=el(current?'h1':'div','lesson-title',lesson.warning?'':lesson.title);
+    if(lesson.warning){
+      title.setAttribute('data-warning','true');
+      const icon=el('span','warning-icon','!');
+      icon.setAttribute('aria-hidden','true');
+      title.append(icon,el('span','',lesson.title));
+      if(current)title.setAttribute('aria-label',lesson.title);
+    }
+    if(current){
+      title.tabIndex=-1;title.setAttribute('id','lesson-title');
+      title.setAttribute('aria-describedby','lesson-position'+(lesson.action&&lesson.instruction?' lesson-action-instruction':''));
+    }
+    const children=[title,el('p','',lesson.body)];
+    if(lesson.instruction){
+      const instruction=el('p','instruction',lesson.instruction);
+      if(current&&lesson.action)instruction.setAttribute('id','lesson-action-instruction');
+      children.push(instruction);
+    }
+    panel.replaceChildren(...children);
+    return title;
+  }
+  function createLessonView(page){
+    const layout=el('div','lesson-grid'), controls=el('aside','lesson-controls');
+    const nav=el('nav','navigation');nav.setAttribute('aria-label','Lesson navigation');
+    lessonSpeechButton=btn('',toggleSpeech,'lesson-speech');
+    const prevButton=btn('Previous',previous);
+    const nextButton=btn('Next',()=>advance('next'));
+    nav.append(prevButton,nextButton,btn('Restart Lesson',()=>start(active,0)),btn('Menu',()=>showMenu()),lessonSpeechButton);
+    controls.append(nav);updateSpeech();
+    const content=el('div','lesson-content'),coach=el('section','coach');
+    coach.setAttribute('aria-labelledby','lesson-title');
+    const progress=el('div','progress');progress.setAttribute('role','progressbar');
+    progress.setAttribute('aria-label','Chapter progress');
+    progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(active.pages.length));
+    const fill=el('div');progress.append(fill);
+    const copy=el('div','coach-copy'),currentPanel=el('div','coach-copy-page');
+    // Hidden sizing panels are made once, never duplicated across pages.
+    const measurements=active.pages.map(lesson=>{
+      const panel=el('div','coach-copy-page coach-measure');
+      panel.setAttribute('aria-hidden','true');instructionPanel(panel,lesson,false);return panel;
+    });
+    copy.append(...measurements.map((panel,i)=>i===index?currentPanel:panel));
+    const position=el('span','sr-only');position.setAttribute('id','lesson-position');
+    coach.append(el('p','chapter-heading','Chapter '+active.id+': '+active.title),position,copy,progress);
+    const scene=renderScene(page);
+    content.append(coach,scene);layout.append(content,controls);
+    return {chapter:active,layout,content,coach,copy,controls,progress,position,fill,prevButton,nextButton,measurements,currentPanel,currentIndex:index,scene,page,hasActions:active.pages.some(p=>p.action)};
+  }
   function renderLesson() {
-    stopLessonLayout();
     announce('');
     const page=active.pages[index];
     document.title=page.title+' | Chapter '+active.id+': '+active.title+' | TD Control Trainer';
-    saved.checkpoint={chapter:active.id,page:index}; save();
-    main.className='lesson-view';main.replaceChildren();
-    const layout=el('div','lesson-grid');
-    const controls=el('aside','lesson-controls');
-    const nav=el('nav','navigation');nav.setAttribute('aria-label','Lesson navigation');
-    lessonSpeechButton=btn('',toggleSpeech,'lesson-speech');
-    const nextButton=btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action);
-    if(page.action)nextButton.setAttribute('aria-describedby','lesson-action-instruction');
-    nav.append(btn('Previous',previous,'',index===0),
-      nextButton,
-      btn('Restart Lesson',()=>start(active,0)),
-      btn('Menu',()=>showMenu()),
-      lessonSpeechButton);
-    controls.append(nav);updateSpeech();
-    const content=el('div','lesson-content');
-    const coach=el('section','coach');coach.setAttribute('aria-labelledby','lesson-title');
-    const progress=el('div','progress');progress.setAttribute('role','progressbar');
-    progress.setAttribute('aria-label','Chapter progress');
-    progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(active.pages.length));progress.setAttribute('aria-valuenow',String(index+1));
-    progress.setAttribute('aria-valuetext','Page '+(index+1)+' of '+active.pages.length);
-    const fill=el('div');fill.style.width=((index+1)/active.pages.length*100)+'%';progress.append(fill);
-    // All instruction panels share a grid cell: the longest page sets the
-    // chapter's height at the current width and text size. Hidden panels are
-    // excluded from accessibility and narration, and reserve only layout space.
-    const copy=el('div','coach-copy');
-    let heading;
-    for(const [i,lesson] of active.pages.entries()){
-      const current=i===index;
-      const panel=el('div','coach-copy-page'+(current?'':' coach-measure'));
-      if(!current) panel.setAttribute('aria-hidden','true');
-      const title=el(current?'h1':'div','lesson-title',lesson.warning?'':lesson.title);
-      if(lesson.warning){
-        title.setAttribute('data-warning','true');
-        const icon=el('span','warning-icon','!');
-        icon.setAttribute('aria-hidden','true');
-        title.append(icon,el('span','',lesson.title));
-        if(current)title.setAttribute('aria-label',lesson.title);
-      }
-      if(current){
-        heading=title;heading.tabIndex=-1;
-        title.setAttribute('id','lesson-title');
-        title.setAttribute('aria-describedby','lesson-position'+(page.action&&page.instruction?' lesson-action-instruction':''));
-      }
-      panel.append(title,el('p','',lesson.body));
-      if(lesson.instruction){
-        const instruction=el('p','instruction',lesson.instruction);
-        if(current&&page.action)instruction.setAttribute('id','lesson-action-instruction');
-        panel.append(instruction);
-      }
-      copy.append(panel);
+    saved.checkpoint={chapter:active.id,page:index};save();
+    const fresh=!lessonView||lessonView.chapter!==active;
+    if(fresh){
+      stopLessonLayout();
+      main.className='lesson-view';main.replaceChildren();
+      lessonView=createLessonView(page);
     }
-    const position=el('span','sr-only','Chapter '+active.id+': '+active.title+'. Page '+(index+1)+' of '+active.pages.length+'.');
-    position.setAttribute('id','lesson-position');
-    coach.append(el('p','chapter-heading','Chapter '+active.id+': '+active.title),position,copy,progress);
-    const scene=renderScene(page);
-    content.append(coach,scene);
-    layout.append(content,controls);main.append(layout);
-    watchLessonLayout(coach,copy,controls,scene);
+    const view=lessonView;
+    if(view.currentIndex!==index){
+      view.copy.replaceChild(view.measurements[view.currentIndex],view.currentPanel);
+      view.copy.replaceChild(view.currentPanel,view.measurements[index]);
+      view.currentIndex=index;
+    }
+    const heading=instructionPanel(view.currentPanel,page,true);
+    view.prevButton.disabled=index===0;
+    view.nextButton.disabled=!!page.action;
+    view.nextButton.className='primary'+(page.action?'':' action');
+    if(page.action&&page.instruction)view.nextButton.setAttribute('aria-describedby','lesson-action-instruction');
+    else view.nextButton.removeAttribute('aria-describedby');
+    view.progress.setAttribute('aria-valuenow',String(index+1));
+    view.progress.setAttribute('aria-valuetext','Page '+(index+1)+' of '+active.pages.length);
+    view.fill.style.width=((index+1)/active.pages.length*100)+'%';
+    view.position.textContent='Chapter '+active.id+': '+active.title+'. Page '+(index+1)+' of '+active.pages.length+'.';
+    if(fresh){
+      main.append(view.layout);watchLessonLayout(view);
+    }else{
+      if(!page.action&&!view.page.action&&page.scene===view.page.scene&&['menu','dashboard'].includes(page.scene)){
+        updateReviewScene(view.scene,page);
+      }else if(page!==view.page){
+        const scene=renderScene(page);view.content.replaceChild(scene,view.scene);view.scene=scene;
+      }
+      view.page=page;view.checkLayout?.();
+    }
     window.scrollTo(0,0);heading.focus();narrate(page);
   }
   function complete(){
