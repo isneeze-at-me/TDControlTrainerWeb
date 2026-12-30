@@ -358,3 +358,19 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .resume-strip .resume-tool{left:50%}
 @media(prefers-reduced-motion:reduce){.pause-flash{display:none}}
 @media(forced-colors:active){.paused-gaze-line{forced-color-adjust:none}.pause-flash{forced-color-adjust:none}}
+
+/* Local cat-video example in an independent, illustrative browser window. */
+.cat-video-window{position:absolute;top:4%;left:20%;width:73%;height:86%;display:flex;flex-direction:column;background:#18191b;color:#f6f6f6;border:1px solid #9aafc6;border-radius:.65cqw;overflow:hidden;box-shadow:0 1cqw 3cqw #0008}
+.cat-window-title{display:flex;align-items:center;justify-content:space-between;gap:1cqw;background:#edf1f6;color:#182332;padding:.6cqw 1.1cqw;font-size:clamp(9px,1.4cqw,20px);line-height:1.2;font-weight:600;flex:none}
+.cat-window-chrome{font-size:1.5cqw;letter-spacing:.7cqw;white-space:nowrap}
+.cat-video-site{display:flex;align-items:center;gap:.8cqw;padding:.5cqw 1cqw;background:#202124;font-size:clamp(10px,1.7cqw,22px);font-weight:700;line-height:1.1;flex:none}
+.cat-video-mark{display:grid;place-items:center;background:#bd2024;color:#fff;font-size:1.15cqw;width:2.8cqw;height:2cqw;border-radius:.4cqw}
+.cat-video-media{display:block;background:black;object-fit:contain;width:100%;min-height:0;flex:1}
+.cat-video-caption{display:flex;align-items:center;justify-content:space-between;gap:1cqw;padding:.6cqw 1cqw;flex:none;background:#202124}
+.cat-video-name{font-weight:650;font-size:clamp(10px,1.65cqw,22px);line-height:1.2}
+.cat-video-toggle{padding:.35cqw 1.1cqw;min-height:44px;flex:none;font-size:clamp(12px,1.5cqw,19px)}
+.cat-video-toggle-reflow{display:none}
+.scroll-layout .cat-video-toggle{display:none}
+.scroll-layout .cat-video-toggle-reflow{display:block;width:min(100%,440px);min-height:56px}
+.scroll-layout .cat-video-name,.scroll-layout .cat-video-site{font-size:2.6cqw}
+@media(forced-colors:active){.cat-video-window,.cat-window-title,.cat-video-site,.cat-video-caption,.cat-video-mark{background:Canvas;color:CanvasText;border-color:CanvasText}}

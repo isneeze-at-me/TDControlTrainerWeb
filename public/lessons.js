@@ -49,7 +49,7 @@ window.TRAINER_CHAPTERS = [
   ]},
   {id:4,title:'Pause Gaze',summary:'Rest your eyes and resume when ready.',pages:[
     {title:'Pause Gaze Overview',body:"Sometimes you want to look at your screen without selecting anything. Pause Gaze lets you do that while keeping your computer awake. You can start using your eyes again whenever you're ready.",scene:'practice'},
-    {title:'Why Pause Gaze?',body:'Imagine watching a movie, reading an article or looking at a photo. Pause Gaze gives you a chance to look around without accidentally clicking something.',scene:'practice'},
+    {title:'Why Pause Gaze?',body:'Imagine watching a movie, reading an article or looking at a photo. Pause Gaze gives you a chance to look around without accidentally clicking something.',scene:'cat-video'},
     {title:'Open the Off-Screen Menu',body:'Look below the middle of the bottom edge of your screen.',instruction:'Here in the trainer, select Look Below the Screen.',scene:'reveal',action:'reveal'},
     {title:'Pause Gaze',body:'Select the highlighted Pause Gaze button.',scene:'menu',highlight:'pause',action:'pause'},
     {title:'Gaze Is Paused',body:'Notice the orange line along the bottom of the screen. It tells you gaze is paused. You can look around without making selections.',scene:'paused',paused:true,flashPause:true},

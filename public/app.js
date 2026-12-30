@@ -349,7 +349,7 @@
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(!page.action){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!page.action&&page.scene!=='cat-video'){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -368,7 +368,9 @@
         desktop.append(icon);
       }
     }
-    if(page.scene==='reveal'){
+    if(page.scene==='cat-video'){
+      renderCatVideo(scene,desktop);
+    }else if(page.scene==='reveal'){
       desktop.append(btn('↓  Look Below the Screen',()=>perform('reveal'),'reveal action'));
     }else if(page.scene==='menu'){
       const strip=el('div','tool-strip');strip.setAttribute('role',page.action?'group':'list');strip.setAttribute('aria-label','Off-Screen Menu tools');
@@ -405,12 +407,60 @@
       strip.append(control,label);desktop.append(strip);
     }
     scene.append(desktop);
+    if(page.scene==='cat-video')scene.append(scene.catVideoReflow);
     if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
     if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
     if(page.action==='pause')scene.append(btn('Select Pause Gaze',()=>perform('pause'),'reflow-action action'));
     if(page.action==='resume')scene.append(btn('Select Resume Gaze',()=>perform('resume'),'reflow-action action'));
     if(page.scene==='menu'&&!page.action)scene.reflowItems=appendReflowTools(scene,tools,page);
     return scene;
+  }
+  // A local silent video in an illustrative browser window. No embed, external
+  // player, audio, network API or playback state persists beyond this scene.
+  function renderCatVideo(scene,desktop){
+    const win=el('section','cat-video-window');win.setAttribute('aria-label','Simulated browser video player');
+    const bar=el('div','cat-window-title');
+    bar.append(el('span','cat-window-tab','◉  Web Browser'));
+    const chrome=el('span','cat-window-chrome','—  □  ×');chrome.setAttribute('aria-hidden','true');bar.append(chrome);
+    const appbar=el('div','cat-video-site');
+    const mark=el('span','cat-video-mark','▶');mark.setAttribute('aria-hidden','true');
+    appbar.append(mark,el('span','', 'Videos'));
+    const video=el('video','cat-video-media');
+    video.setAttribute('src','assets/cat-demo.mp4?v=1');
+    video.setAttribute('poster','assets/cat-demo.webp?v=1');
+    video.setAttribute('preload','none');video.setAttribute('playsinline','');
+    video.setAttribute('muted','');video.setAttribute('loop','');
+    video.muted=true;video.loop=true;video.playsInline=true;
+    video.setAttribute('aria-label','Silent video example: an orange tabby cat plays with a blue toy ball.');
+    const caption=el('div','cat-video-caption');
+    caption.append(el('span','cat-video-name','Playful orange tabby'));
+    let wanted=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches!==true,disposed=false;
+    let generation=0;
+    const buttons=[];
+    const eligible=()=>!disposed&&wanted&&!document.hidden&&lessonView?.scene===scene;
+    const syncButtons=()=>{
+      const playing=wanted&&!document.hidden&&!disposed;
+      for(const button of buttons){
+        button.textContent=playing?'Ⅱ Pause':'▶ Play';
+        button.setAttribute('aria-label',playing?'Pause sample video':'Play sample video');
+      }
+    };
+    const suspend=()=>{generation++;video.pause?.();};
+    const resume=()=>{
+      if(!eligible())return;
+      const request=++generation;
+      try{
+        const result=video.play?.();
+        result?.then(()=>{if(!eligible())video.pause?.();},()=>{
+          if(request===generation&&eligible()){wanted=false;syncButtons();}
+        });
+      }catch{wanted=false;syncButtons();}
+    };
+    const toggle=()=>{wanted=!wanted;syncButtons();if(wanted)resume();else suspend();};
+    buttons.push(btn('',toggle,'cat-video-toggle'),btn('',toggle,'cat-video-toggle-reflow'));
+    caption.append(buttons[0]);win.append(bar,appbar,video,caption);desktop.append(win);
+    scene.catVideoReflow=buttons[1];syncButtons();
+    scene.demo={resume,suspend,dispose(){disposed=true;suspend();video.removeAttribute('src');video.removeAttribute('poster');video.load?.();}};
   }
   function renderDashboard(page,refs,perform){
     const panel=el('div','dashboard-review');
