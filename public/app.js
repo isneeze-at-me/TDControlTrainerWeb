@@ -238,8 +238,8 @@
     nav.append(btn('Previous',previous,'',index===0),
       btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action),
       btn('Restart Lesson',()=>start(active,0)),
-      lessonSpeechButton,
-      btn('Menu',()=>showMenu()));
+      btn('Menu',()=>showMenu()),
+      lessonSpeechButton);
     controls.append(nav);updateSpeech();
     const content=el('div','lesson-content');
     const coach=el('section','coach');
