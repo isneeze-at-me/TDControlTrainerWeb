@@ -168,8 +168,8 @@ main.menu-view:has(.chapter-grid){display:flex;flex-direction:column}
 .dashboard-tool[data-tool="notepad"]{grid-area:3/2/4/4}
 .dashboard-tool[data-tool="settings"]{grid-area:3/4/4/5}
 .dashboard-tool[data-tool="sleep"]{grid-area:3/5/4/7}
-.dashboard-icon{position:relative;width:6.143cqw;height:6.143cqw;display:grid;place-items:center;flex:none;border-radius:50%;background:#111214;border:.16cqw solid #8796a7;box-shadow:0 0 0 .23cqw #4e6072}
+.dashboard-icon{position:relative;width:5.529cqw;height:5.529cqw;display:grid;place-items:center;flex:none;border-radius:50%;background:#111214;border:.16cqw solid #8796a7;box-shadow:0 0 0 .23cqw #4e6072}
 .dashboard-icon .glyph{width:60%;height:60%;object-fit:contain;display:block}
-.dashboard-label{font-weight:650;font-size:clamp(8.415px,1.431cqw,19.355px);white-space:nowrap}
+.dashboard-label{font-weight:650;font-size:clamp(7.574px,1.288cqw,17.42px);white-space:nowrap}
 .dashboard-tool.highlight{background:#193c57;outline:.14cqw solid #50d9ff;color:white}
 .dashboard-tool.highlight .dashboard-icon::after{content:"";position:absolute;inset:-.75cqw;border:.35cqw solid #50d9ff;border-radius:50%;box-shadow:0 0 1cqw #50d9ff80;pointer-events:none}
