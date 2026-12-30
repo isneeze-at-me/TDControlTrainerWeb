@@ -12,7 +12,8 @@ window.TRAINER_CHAPTERS = [
     {title:'Practice Opening the Off-Screen Menu', body:'If you’re ready, try opening the real TD Control menu by looking just below the middle of your screen. Close it or look back at the trainer when you’re done. You can practice again as often as you like.', instruction:'When you’re done practicing, select Next to return to the main menu.', scene:'practice'}
   ]},
   {id:2,title:'Dashboard',summary:'Explore system tools and settings.',pages:[
-    {title:'Open the Dashboard',body:"You now know where to find the Off-Screen Menu. Let’s use it to open the Dashboard, where TD Control keeps its tools and settings.",instruction:'Select the highlighted Dashboard button in the simulated menu.',scene:'menu',highlight:'dashboard',action:'dashboard'},
+    {title:'Find the Off-Screen Menu',body:'To get to the Dashboard, first open the Off-Screen Menu by looking just below the middle of the bottom edge of your screen.',instruction:'Select the highlighted Look Below the Screen button in the trainer.',scene:'reveal',action:'reveal'},
+    {title:'Open the Dashboard',body:"Now that the Off-Screen Menu is open, let’s use it to open the Dashboard, where TD Control keeps its tools and settings.",instruction:'Select the highlighted Dashboard button in the simulated menu.',scene:'menu',highlight:'dashboard',action:'dashboard'},
     {title:'Dashboard Overview',body:"The Dashboard brings useful tools together in one place. Let’s look at what each button does and when you might need it.",scene:'dashboard'},
     {title:'Copy',body:"Imagine you’ve selected a website address to share. Copy remembers that address so you can paste it somewhere else. The original stays where it is.",scene:'dashboard',highlight:'copy'},
     {title:'Cut',body:'Cut is useful when you want to move selected text rather than make a copy. For example, you can cut a sentence from one part of a document and paste it into another.',scene:'dashboard',highlight:'cut'},

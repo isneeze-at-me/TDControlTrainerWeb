@@ -194,19 +194,25 @@ test('every chapter has one decorative icon, including later menu pages',()=>{
 });
 
 
-test('Chapter 2 follows the 13-page desktop lesson; only Open Dashboard advances by simulation click',()=>{
+test('Chapter 2 starts with two guided simulation actions before Dashboard review',()=>{
   let app=boot();
   const openChapter=()=>app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard').click();
   openChapter();
-  assert.equal(app.progress(),'Page 1 of 13');
+  assert.equal(app.progress(),'Page 1 of 14');
+  assert.equal(app.button('Next').disabled,true);
+  assert.equal(app.nodes().filter(e=>e.className==='tool').length,0);
+  app.button('Next').click();
+  assert.equal(app.progress(),'Page 1 of 14');
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.progress(),'Page 2 of 14');
   assert.equal(app.button('Next').disabled,true);
   const action=app.nodes().find(e=>e.className==='tool tool-action action');
   assert.equal(action.attrs['aria-label'],'Dashboard');
   assert.equal(app.nodes().filter(e=>e.className?.startsWith('tool')&&e.tag==='button').length,1);
   app.button('Next').click();
-  assert.equal(app.progress(),'Page 1 of 13');
+  assert.equal(app.progress(),'Page 2 of 14');
   action.click();
-  assert.equal(app.progress(),'Page 2 of 13');
+  assert.equal(app.progress(),'Page 3 of 14');
   assert.equal(app.nodes().filter(e=>e.className==='dashboard-tool').length,10);
   assert.equal(app.nodes().filter(e=>e.className==='dashboard-tool highlight').length,0);
   for (const icon of app.nodes().filter(e=>e.className==='glyph')) {
@@ -216,21 +222,21 @@ test('Chapter 2 follows the 13-page desktop lesson; only Open Dashboard advances
   const names=['Copy','Cut','Paste','Quick Calibration','Notepad','Settings','Sleep','Help','Exit or Restart','Close'];
   for (const [i,name] of names.entries()){
     app.button('Next').click();
-    assert.equal(app.progress(),'Page '+(i+3)+' of 13');
+    assert.equal(app.progress(),'Page '+(i+4)+' of 14');
     const selected=app.nodes().filter(e=>e.className==='dashboard-tool highlight');
     assert.equal(selected.length,1);
     assert.equal(selected[0].attrs['aria-label'],name+', highlighted');
     assert.equal(app.nodes().filter(e=>e.className?.startsWith('dashboard-tool')&&e.tag==='button').length,0);
   }
   app.button('Previous').click();
-  assert.equal(app.progress(),'Page 11 of 13');
+  assert.equal(app.progress(),'Page 12 of 14');
   app.button('Menu').click();
   app=boot(app.storage);
   openChapter();
-  assert.equal(app.progress(),'Page 11 of 13');
+  assert.equal(app.progress(),'Page 12 of 14');
   app.button('Next').click();
   app.button('Next').click();
-  assert.equal(app.progress(),'Page 13 of 13');
+  assert.equal(app.progress(),'Page 14 of 14');
   assert(app.has('When you’re done practicing, select Next to return to the main menu.'));
   assert.equal(app.nodes().filter(e=>e.className==='dashboard-review').length,0);
   assert.match(app.spoken.at(-1),/use Close, not Exit or Restart/);
@@ -239,6 +245,6 @@ test('Chapter 2 follows the 13-page desktop lesson; only Open Dashboard advances
   const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard');
   assert.equal(chapter.attrs['data-complete'],'true');
   chapter.click();
-  assert.equal(app.progress(),'Page 1 of 13');
+  assert.equal(app.progress(),'Page 1 of 14');
   assert.equal(app.button('Next').disabled,true);
 });

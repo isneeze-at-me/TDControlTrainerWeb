@@ -4,7 +4,7 @@ Independent, guided-only training for people learning TD Control. Proposed URL: 
 
 ## First milestone
 - Responsive chapter menu with the existing 11 chapter titles.
-- Nine-page Off-Screen Menu and thirteen-page Dashboard chapters, adapted from the Windows trainer.
+- Nine-page Off-Screen Menu and fourteen-page Dashboard chapters, adapted from the Windows trainer.
 - Guided progression, Previous, Menu and resume; completed chapters can be replayed.
 - Optional spoken instructions using local browser voices only, and visible text if speech is unavailable.
 - On-device progress storage; no analytics, account, external assets or backend.

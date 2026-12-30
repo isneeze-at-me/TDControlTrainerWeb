@@ -140,22 +140,27 @@ try:
             # Chapter Two shares the same fixed coach/simulator/navigation layout.
             page.get_by_role('button',name='2. Dashboard').click()
             page.get_by_role('button',name='Restart Lesson').click()
-            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 1 of 13')
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 1 of 14')
             expect(page.get_by_role('button',name='Next',exact=True)).to_be_disabled()
-            expect(page.locator('.tool')).to_have_count(6)
+            expect(page.locator('.tool')).to_have_count(0)
             coach=page.locator('.coach').bounding_box()
             simulator=page.locator('.desktop').bounding_box()
             controls=page.locator('.lesson-controls').bounding_box()
             scene=page.locator('.scene').bounding_box()
             verify_geometry()
+            page.get_by_role('button',name='Look Below the Screen').click()
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 2 of 14')
+            expect(page.get_by_role('button',name='Next',exact=True)).to_be_disabled()
+            expect(page.locator('.tool')).to_have_count(6)
+            verify_geometry()
             page.get_by_role('button',name='Dashboard',exact=True).click()
-            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 2 of 13')
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 3 of 14')
             expect(page.locator('.dashboard-tool')).to_have_count(10)
             for icon in page.locator('.dashboard-tool img').all():
                 assert icon.evaluate('(e) => e.complete && e.naturalWidth > 0')
-            for step,label in enumerate(['Copy','Cut','Paste','Quick Calibration','Notepad','Settings','Sleep','Help','Exit or Restart','Close'],3):
+            for step,label in enumerate(['Copy','Cut','Paste','Quick Calibration','Notepad','Settings','Sleep','Help','Exit or Restart','Close'],4):
                 page.get_by_role('button',name='Next',exact=True).click()
-                expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext',f'Page {step} of 13')
+                expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext',f'Page {step} of 14')
                 expect(page.locator('.dashboard-tool.highlight')).to_have_attribute('aria-label',label+', highlighted')
                 verify_geometry()
                 for item in page.locator('.dashboard-tool,.dashboard-label,.dashboard-icon').all():
@@ -165,7 +170,7 @@ try:
                 if width==1366 and step==6:
                     page.screenshot(path='/tmp/tdtrainer-dashboard.png',full_page=True)
             page.get_by_role('button',name='Next',exact=True).click()
-            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 13 of 13')
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 14 of 14')
             expect(page.locator('.dashboard-review')).to_have_count(0)
             verify_geometry()
             page.get_by_role('button',name='Next',exact=True).click()
