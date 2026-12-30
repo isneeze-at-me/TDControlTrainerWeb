@@ -102,7 +102,7 @@ try:
         expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
         expect(page.get_by_text('Complete',exact=True)).to_be_visible()
         # Supported landscape and portrait Windows display sizes, plus zoomed desktop.
-        for width,height in [(912,520),(1024,600),(1140,575),(1180,600),(1260,690),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024),(640,900)]:
+        for width,height in [(912,520),(1024,600),(1140,575),(1180,600),(1260,690),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024)]:
             page.set_viewport_size({'width':width,'height':height})
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
             menu_grid=page.locator('.chapter-grid').bounding_box()
@@ -190,6 +190,40 @@ try:
             page.get_by_role('button',name='Next',exact=True).click()
             expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
             expect(page.locator('.chapter').nth(1)).to_have_attribute('data-complete','true')
+        # Narrow CSS viewports approximate the available layout width at
+        # increased browser zoom; separate tests override text spacing/size.
+        for width,height in [(640,900),(320,640),(320,256)]:
+            zoom=browser.new_page(viewport={'width':width,'height':height})
+            zoom.goto(url)
+            assert zoom.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            zoom.get_by_role('button',name='2. Dashboard').click()
+            expect(zoom.locator('.lesson-view')).to_have_class('lesson-view scroll-layout')
+            expect(zoom.get_by_role('button',name='Reveal Off-Screen Menu')).to_be_visible()
+            zoom.get_by_role('button',name='Reveal Off-Screen Menu').click()
+            zoom.get_by_role('button',name='Select Dashboard').click()
+            expect(zoom.locator('.reflow-tools')).to_be_visible()
+            for _ in range(11):
+                assert zoom.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                assert zoom.locator('.coach').evaluate('(e)=>e.scrollHeight<=e.clientHeight+2')
+                assert zoom.locator('.desktop').evaluate('(e)=>Math.abs(e.clientWidth/e.clientHeight-16/9)<.03')
+                zoom.get_by_role('button',name='Next',exact=True).click()
+            zoom.get_by_role('button',name='Next',exact=True).click()
+            expect(zoom.get_by_role('heading',name='Choose a chapter')).to_be_visible()
+            zoom.close()
+        spacing=browser.new_page(viewport={'width':1366,'height':768})
+        spacing.goto(url)
+        spacing.get_by_role('button',name='2. Dashboard').click()
+        spacing.add_style_tag(content=':root{font-size:32px!important} *{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}')
+        expect(spacing.locator('.lesson-view')).to_have_class('lesson-view scroll-layout')
+        assert spacing.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        spacing.get_by_role('button',name='Reveal Off-Screen Menu').click()
+        spacing.get_by_role('button',name='Select Dashboard').click()
+        assert spacing.locator('.coach').evaluate('(e)=>e.scrollHeight<=e.clientHeight+2')
+        spacing.get_by_role('button',name='Menu',exact=True).click()
+        assert spacing.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        for card in spacing.locator('.chapter').all():
+            assert card.evaluate('(e)=>e.scrollHeight<=e.clientHeight+2')
+        spacing.close()
         # Separate browser context: test privacy page at narrow widths and
         # confirm that clearing removes only the trainer entry.
         private_page=browser.new_page(viewport={'width':320,'height':640})

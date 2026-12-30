@@ -155,7 +155,11 @@
   // reload to obtain the current saved state, rather than resurrecting data
   // that the user may have cleared on the privacy page.
   window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload();});
+  let lessonLayoutObserver=null, resizeLesson=null;
+  window.addEventListener('resize',()=>resizeLesson?.());
+  function stopLessonLayout(){lessonLayoutObserver?.disconnect();lessonLayoutObserver=null;resizeLesson=null;}
   function showMenu(moveFocus=true) {
+    stopLessonLayout();
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');
     const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
@@ -214,12 +218,26 @@
     else complete();
   }
   function previous(){if(active && index>0){index--;renderLesson();}}
+  function appendReflowTools(scene, items, page){
+    const list=el('ul','reflow-tools');
+    // The diagram already exposes the tool names and highlight to assistive
+    // technology. This is a larger visual equivalent, not a second AT list.
+    list.setAttribute('aria-hidden','true');
+    for(const tool of items){
+      const item=el('li',page.highlight===tool.id?'highlighted':'');
+      const img=el('img');img.setAttribute('src','assets/tdcontrol/'+tool.id+'.svg?v=1');img.setAttribute('alt','');
+      item.append(img,el('span','',tool.label+(page.highlight===tool.id?' (highlighted)':'')));
+      list.append(item);
+    }
+    scene.append(list);
+  }
   function renderScene(page) {
     const scene=el('section','scene');scene.setAttribute('aria-label','Interactive desktop practice area');
     const desktop=el('div','desktop');
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page));
       scene.append(desktop);
+      appendReflowTools(scene,dashboardTools,page);
       return scene;
     }
     const wallpaper=el('div','desktop-wallpaper');wallpaper.setAttribute('aria-hidden','true');
@@ -265,6 +283,9 @@
       desktop.append(strip);
     }
     scene.append(desktop);
+    if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>advance('reveal'),'reflow-action action'));
+    if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>advance('dashboard'),'reflow-action action'));
+    if(page.scene==='menu'&&!page.action)appendReflowTools(scene,tools,page);
     return scene;
   }
   function renderDashboard(page){
@@ -290,7 +311,35 @@
     panel.append(layout);
     return panel;
   }
+  function watchLessonLayout(coach,copy,controls,scene){
+    if(!window.matchMedia || !coach.getBoundingClientRect)return;
+    const narrow=window.matchMedia('(max-width:47.5em), (max-height:28em)');
+    const overflows=node=>node.scrollHeight>node.clientHeight+2 || node.scrollWidth>node.clientWidth+2;
+    function check(){
+      if(main.className.includes('scroll-layout'))return;
+      const controlBounds=controls.getBoundingClientRect();
+      const coachBounds=coach.getBoundingClientRect();
+      const sceneBounds=scene.getBoundingClientRect();
+      if(narrow.matches || overflows(coach) || overflows(copy) || overflows(controls) ||
+         coachBounds.bottom>controlBounds.top+2 || sceneBounds.bottom>controlBounds.top+2 ||
+         controlBounds.bottom>window.innerHeight+2){
+        main.className='lesson-view scroll-layout';
+      }
+    }
+    resizeLesson=()=>{
+      main.className='lesson-view';
+      check();
+    };
+    resizeLesson();
+    // Font and user stylesheet changes can expand content without a viewport
+    // resize. Observe the natural text panels as well as their containers.
+    if(window.ResizeObserver){
+      lessonLayoutObserver=new window.ResizeObserver(check);
+      for(const node of [coach,copy,controls,...copy.children])lessonLayoutObserver.observe(node);
+    }
+  }
   function renderLesson() {
+    stopLessonLayout();
     const page=active.pages[index];
     saved.checkpoint={chapter:active.id,page:index}; save();
     main.className='lesson-view';main.replaceChildren();
@@ -334,8 +383,10 @@
       copy.append(panel);
     }
     coach.append(el('p','chapter-heading','Chapter '+active.id+': '+active.title),copy,progress);
-    content.append(coach,renderScene(page));
+    const scene=renderScene(page);
+    content.append(coach,scene);
     layout.append(content,controls);main.append(layout);
+    watchLessonLayout(coach,copy,controls,scene);
     heading.focus({preventScroll:true});window.scrollTo(0,0);narrate(page);
   }
   function complete(){

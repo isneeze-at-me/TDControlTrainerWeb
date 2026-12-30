@@ -17,17 +17,23 @@ class Element {
   click(){if(!this.disabled)this.listeners.click?.();}
 }
 const key='td-control-trainer-web-v1',choiceKey='td-control-trainer-storage-choice-v1';
-function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0){
+function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,layoutMode=null){
   const ids=Object.fromEntries(['main','speech','save-progress','announcement'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
-  const spoken=[];
-  const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
+  const spoken=[],events={};
+  const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(name,fn){events[name]=fn},scrollTo(){}};
+  if(layoutMode){
+    window.matchMedia=()=>({get matches(){return layoutMode.narrow}});
+    window.innerHeight=800;
+    const create=document.createElement;
+    document.createElement=tag=>{const e=create(tag);e.getBoundingClientRect=()=>({top:0,bottom:0});e.clientHeight=100;e.scrollHeight=layoutMode.overflow?200:100;return e;};
+  }
   const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','lessons.js'),'utf8'),context);
   for(let i=0;i<extraChapters;i++)window.TRAINER_CHAPTERS.push({id:12+i,title:'Test Chapter '+(12+i),summary:'Pagination fixture',pages:[{title:'Test',body:'Test',scene:'practice'}]});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','app.js'),'utf8'),context);
   const nodes=()=>ids.main.all();
-  return {ids,spoken,storage,nodes,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
+  return {ids,spoken,storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
 }
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
@@ -314,4 +320,26 @@ test('off preference prevents reading old data and privacy reset prevents recrea
   assert(!storage.has(key));
   assert.equal(get(choiceKey),'off');
   assert.equal(app.ids['save-progress'].textContent,'Save Progress: Off');
+});
+
+
+test('narrow layout exposes large practice alternatives; returning to wide restores fixed layout',()=>{
+  const mode={narrow:true};
+  const app=boot(new Map(),{},0,mode);
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard').click();
+  assert.equal(app.ids.main.className,'lesson-view scroll-layout');
+  app.button('Reveal Off-Screen Menu').click();
+  assert.equal(app.progress(),'Page 2 of 14');
+  app.button('Select Dashboard').click();
+  assert.equal(app.progress(),'Page 3 of 14');
+  assert.equal(app.nodes().filter(e=>e.className==='reflow-tools').length,1);
+  mode.narrow=false;
+  app.events.resize();
+  assert.equal(app.ids.main.className,'lesson-view');
+});
+
+test('overflow triggers scrolling even on a wide viewport',()=>{
+  const app=boot(new Map(),{},0,{narrow:false,overflow:true});
+  app.chapter().click();
+  assert.equal(app.ids.main.className,'lesson-view scroll-layout');
 });
