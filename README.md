@@ -38,3 +38,17 @@ python -m playwright install chromium
 python tests/browser_test.py
 ```
 The browser test uses Playwright's installed Chromium by default. Set the optional `CHROMIUM` environment variable to an existing Chromium executable if preferred. On Windows, also test manually in Edge and Chrome using the checklist in the audit.
+
+## Performance profiling
+See [CPU and RAM efficiency audit](docs/CPU_MEMORY_EFFICIENCY_AUDIT.md) for measured source sizes, structural counts, prioritized improvements and measurement limits.
+
+```sh
+node tools/profile_structure.cjs 100
+```
+
+For actual Chromium or Edge RAM/CPU samples, run the development-only browser profiler. It uses a fresh browser profile and local loopback server, not production tracking.
+
+```sh
+python -m pip install playwright psutil
+python tools/profile_browser.py --channel msedge --headed --cycles 20 --idle 30 --speech
+```
