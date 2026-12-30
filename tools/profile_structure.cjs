@@ -73,7 +73,8 @@ function runChapter(chapter,record){
     begin=snapshot();
     const a=chapter.pages[i].action;
     if(a==='reveal')button('↓  Look Below the Screen').click();
-    else if(a==='dashboard')nodes().find(n=>n.className==='tool tool-action action').click();
+    else if(a==='dashboard'||a==='pause')nodes().find(n=>n.className==='tool tool-action action').click();
+    else if(a==='resume')nodes().find(n=>n.className==='tool tool-action action resume-tool').click();
     else if(a==='calibrate')nodes().find(n=>n.className==='dashboard-tool dashboard-action action').click();
     else if(a==='start-calibration')button('Calibrate').click();
     else if(a==='close-calibration')button('Close').click();

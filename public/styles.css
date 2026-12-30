@@ -348,3 +348,13 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .mini-distance{position:relative;width:1cqw;background:linear-gradient(to bottom,#e53838,#ffda40 27%,#39b95a 45%,#39b95a 55%,#ffda40 73%,#e53838)}
 .mini-distance::after{content:"";position:absolute;left:-.65cqw;top:50%;transform:translateY(-50%);width:0;height:0;border-block:.45cqw solid transparent;border-left:.7cqw solid white}
 @media(forced-colors:active){.mini-track-status{forced-color-adjust:none}.calibration-review.reviewed{border-color:Highlight;box-shadow:none}}
+
+/* Pause Gaze training: the orange status line persists through resume selection.
+   The original accent artwork fades once, without JS timers or real gaze changes. */
+.paused-gaze-line{position:absolute;bottom:0;left:0;right:0;height:max(2px,.390625cqw);background:#ffa500;z-index:2;pointer-events:none}
+.pause-flash{position:absolute;left:50%;bottom:8%;width:4.21875cqw;aspect-ratio:112/96;transform:translateX(-50%);object-fit:contain;pointer-events:none;animation:pause-confirmation 500ms 1200ms both}
+@keyframes pause-confirmation{from{opacity:1}to{opacity:0}}
+.resume-strip::before{display:none}
+.resume-strip .resume-tool{left:50%}
+@media(prefers-reduced-motion:reduce){.pause-flash{display:none}}
+@media(forced-colors:active){.paused-gaze-line{forced-color-adjust:none}.pause-flash{forced-color-adjust:none}}

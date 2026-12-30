@@ -59,7 +59,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,5);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,4);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -690,4 +690,45 @@ test('calibration autoplay pauses, resumes, loops, stops on hide/navigation and 
   assert(reduced.button('Play'));
   reduced.button('Play').click();assert.equal(reduced.timerCount(),1);
   reduced.events.pagehide();assert.equal(reduced.timerCount(),0);
+});
+
+test('Chapter 4 guides pause, persistent simulated status, resume and completion with original assets',()=>{
+  let app=boot();
+  const open=()=>app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='4. Pause Gaze').click();
+  const next=()=>app.button('Next').click();
+  const line=()=>app.nodes().find(e=>e.className==='paused-gaze-line');
+  open();assert.equal(app.progress(),'Page 1 of 8');assert(!line());
+  next();next();assert.equal(app.progress(),'Page 3 of 8');
+  assert(app.button('Next').disabled);
+  next();assert.equal(app.progress(),'Page 3 of 8');
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.progress(),'Page 4 of 8');
+  const pause=app.nodes().find(e=>e.className==='tool tool-action action');
+  assert.equal(pause.attrs['aria-label'],'Pause Gaze');
+  assert.equal(pause.children[0].attrs.src,'assets/tdcontrol/pause.svg?v=1');
+  assert(!line());assert(app.button('Next').disabled);
+  pause.click();assert.equal(app.progress(),'Page 5 of 8');assert(line());
+  assert.equal(line().attrs['aria-label'],'Orange bottom line: gaze is paused in the simulation');
+  const flash=app.nodes().find(e=>e.className==='pause-flash');
+  assert.equal(flash.attrs.src,'assets/tdcontrol/pause-accent.svg?v=1');
+  assert.equal(flash.attrs['aria-hidden'],'true');
+  assert.equal(app.timerCount(),0);
+  next();assert.equal(app.progress(),'Page 6 of 8');assert(line());
+  assert(!app.nodes().find(e=>e.className==='pause-flash'));
+  assert(app.button('Next').disabled);
+  // A stale pause control cannot bypass the required reveal.
+  pause.click();assert.equal(app.progress(),'Page 6 of 8');
+  app.button('Reveal Off-Screen Menu').click();
+  assert.equal(app.progress(),'Page 7 of 8');assert(line());
+  assert(app.button('Next').disabled);
+  const resume=app.nodes().find(e=>e.className==='tool tool-action action resume-tool');
+  assert.equal(resume.attrs['aria-label'],'Resume Gaze');
+  assert.equal(resume.children[0].attrs.src,'assets/tdcontrol/resume.svg?v=1');
+  for(const src of [flash.attrs.src,resume.children[0].attrs.src])assert(fs.existsSync(path.join(__dirname,'..','public',src.split('?')[0])));
+  app=boot(app.storage);open();assert.equal(app.progress(),'Page 7 of 8');assert(line());
+  app.button('Select Resume Gaze').click();assert.equal(app.progress(),'Page 8 of 8');assert(!line());
+  app.button('Previous').click();assert(line());
+  app.nodes().find(e=>e.className==='tool tool-action action resume-tool').click();assert(!line());
+  next();assert(JSON.parse(app.storage.get(key)).completed.includes(4));assert(!line());
+  open();assert.equal(app.progress(),'Page 1 of 8');assert(!line());
 });

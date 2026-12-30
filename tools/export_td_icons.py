@@ -20,7 +20,8 @@ KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
         'copy': ('Copy',0x19), 'cut': ('Cut',0x1c), 'paste': ('Paste',0x6e),
         'calibrate': ('Calibrate',0x09), 'notepad': ('NotepadTop',0x6b),
         'settings': ('Settings',0x8d), 'sleep': ('Sleep',0x93),
-        'exit': ('ExitApp',0x37), 'close': ('Close',0x0f)}
+        'exit': ('ExitApp',0x37), 'close': ('Close',0x0f),
+        'resume': ('StartGaze',0x96), 'pause-accent': ('Pause',0x6f)}
 BRUSH = {2:'#FAFAFA', 3:'#FFD267', 6:'#111111'}
 KEY_START, VALUE_START = 8022,13902
 FIXED = {3:3,4:0,7:2,8:0,11:2,12:0,46:2,56:4}
@@ -121,7 +122,8 @@ def convert(data,destination):
     entries=resources(data);ordered=sorted(v[0] for v in entries.values())
     destination.mkdir(parents=True,exist_ok=True)
     for name,(key,keyid) in KEYS.items():
-        name_bytes=f'Icon.{key}.Light'.encode()
+        variant='Accent' if name=='pause-accent' else 'Light'
+        name_bytes=f'Icon.{key}.{variant}'.encode()
         assert bytes([len(name_bytes)+4])+struct.pack('<H', keyid)+bytes([len(name_bytes)])+name_bytes in data[:KEY_START]
         offset,refs=entries[keyid]
         end=ordered[ordered.index(offset)+1]
@@ -140,7 +142,7 @@ def convert(data,destination):
         # The normal 112-unit artwork and 128-unit Sleep crescent use
         # different design spaces; control points may slightly exceed bounds.
         assert maxx<(136 if name=='sleep' else 120) and maxy<(136 if name=='sleep' else 120) and minx>-10 and miny>-10
-        height = {"keyboard": 72, "pause": 96, "cut":96, "calibrate":96, "sleep":128}.get(name, 112)
+        height = {"keyboard": 72, "pause": 96, "resume":96, "pause-accent":96, "cut":96, "calibrate":96, "sleep":128}.get(name, 112)
         width = 128 if name=='sleep' else 112
         svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">']
         for fill,rule,path in shapes:

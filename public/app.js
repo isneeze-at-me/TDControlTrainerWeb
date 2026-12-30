@@ -349,7 +349,7 @@
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(!page.action){scene.reviewCue=el('div','scene-label','Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!page.action){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -357,6 +357,17 @@
     }
     taskbar.append(taskItems,el('span','tray','◈  ▰  2:30 PM'));
     desktop.append(taskbar);
+    if(page.paused){
+      const line=el('div','paused-gaze-line');line.setAttribute('role','img');
+      line.setAttribute('aria-label','Orange bottom line: gaze is paused in the simulation');
+      desktop.append(line);
+      if(page.flashPause){
+        const icon=el('img','pause-flash');
+        icon.setAttribute('src','assets/tdcontrol/pause-accent.svg?v=1');
+        icon.setAttribute('alt','');icon.setAttribute('aria-hidden','true');
+        desktop.append(icon);
+      }
+    }
     if(page.scene==='reveal'){
       desktop.append(btn('↓  Look Below the Screen',()=>perform('reveal'),'reveal action'));
     }else if(page.scene==='menu'){
@@ -376,16 +387,28 @@
         if(!page.action)scene.reviewItems.push({tool,item});
         strip.append(item);
       }
-      if(page.action==='dashboard'){
-        const label=el('span','menu-action-label','Select: Dashboard');
+      if(page.action==='dashboard'||page.action==='pause'){
+        const label=el('span','menu-action-label','Select: '+(page.action==='pause'?'Pause Gaze':'Dashboard'));
         label.setAttribute('aria-hidden','true');
         strip.append(label);
       }
       desktop.append(strip);
+    }else if(page.scene==='resume'){
+      const strip=el('div','tool-strip resume-strip');
+      strip.setAttribute('role','group');strip.setAttribute('aria-label','Resume gaze control');
+      const control=btn('',()=>perform('resume'),'tool tool-action action resume-tool');
+      control.setAttribute('aria-label','Resume Gaze');control.setAttribute('title','Resume Gaze');
+      const glyph=el('img','glyph');glyph.setAttribute('src','assets/tdcontrol/resume.svg?v=1');
+      glyph.setAttribute('alt','');glyph.setAttribute('aria-hidden','true');
+      control.append(glyph,el('span','sr-only','Resume Gaze'));
+      const label=el('span','menu-action-label','Select: Resume Gaze');label.setAttribute('aria-hidden','true');
+      strip.append(control,label);desktop.append(strip);
     }
     scene.append(desktop);
     if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
     if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
+    if(page.action==='pause')scene.append(btn('Select Pause Gaze',()=>perform('pause'),'reflow-action action'));
+    if(page.action==='resume')scene.append(btn('Select Resume Gaze',()=>perform('resume'),'reflow-action action'));
     if(page.scene==='menu'&&!page.action)scene.reflowItems=appendReflowTools(scene,tools,page);
     return scene;
   }

@@ -45,7 +45,7 @@ try:
         expect(pager.get_by_text('Page 2 of 2')).to_be_visible()
         expect(pager.get_by_role('button',name='Next',exact=True)).to_be_disabled()
         pager.get_by_role('button',name='Previous',exact=True).click()
-        expect(page.locator('.chapter:disabled')).to_have_count(5)
+        expect(page.locator('.chapter:disabled')).to_have_count(4)
         page.get_by_role('button',name='Speak',exact=True).click()
         expect(page.get_by_role('button',name='Speak',exact=True)).to_have_attribute('aria-pressed','false')
         page.get_by_role('button',name='1. Off-Screen Menu').click()
@@ -241,6 +241,47 @@ try:
             next_button.click()
             expect(calibration.locator('.chapter').nth(2)).to_have_attribute('data-complete','true')
             calibration.close()
+        # Chapter 4: guided pause/resume and persistent orange status line.
+        for width,height in [(1366,768),(912,520),(320,640)]:
+            pause=browser.new_page(viewport={'width':width,'height':height})
+            pause.on('pageerror',lambda err:failures.append(str(err)))
+            pause.on('request',lambda req:external.append(req.url) if not req.url.startswith(url) else None)
+            pause.goto(url)
+            pause.get_by_role('button',name='4. Pause Gaze').click()
+            next_button=pause.get_by_role('button',name='Next',exact=True)
+            next_button.click()
+            next_button.click()
+            expect(next_button).to_be_disabled()
+            def click_pause_action(primary,alternative):
+                item=pause.locator(primary)
+                if pause.locator(alternative).is_visible():
+                    item=pause.locator(alternative)
+                item.click()
+            click_pause_action('.desktop button.reveal','.reflow-action')
+            expect(next_button).to_be_disabled()
+            click_pause_action('.desktop button.tool-action','.reflow-action')
+            line=pause.locator('.paused-gaze-line')
+            expect(line).to_be_visible()
+            expect(pause.locator('.pause-flash')).to_have_attribute('src','assets/tdcontrol/pause-accent.svg?v=1')
+            assert pause.locator('.pause-flash').evaluate('(e) => e.complete && e.naturalWidth > 0')
+            next_button.click()
+            expect(line).to_be_visible()
+            click_pause_action('.desktop button.reveal','.reflow-action')
+            expect(line).to_be_visible()
+            expect(next_button).to_be_disabled()
+            expect(pause.locator('.resume-tool .glyph')).to_have_attribute('src','assets/tdcontrol/resume.svg?v=1')
+            assert pause.locator('.resume-tool .glyph').evaluate('(e) => e.complete && e.naturalWidth > 0')
+            desktop=pause.locator('.desktop').bounding_box()
+            indicator=line.bounding_box()
+            assert abs(indicator['x']-desktop['x'])<2
+            assert abs(indicator['width']-desktop['width'])<2
+            assert abs(indicator['y']+indicator['height']-desktop['y']-desktop['height'])<2
+            click_pause_action('.resume-tool','.reflow-action')
+            expect(line).to_have_count(0)
+            expect(pause.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 8 of 8')
+            next_button.click()
+            expect(pause.locator('.chapter').nth(3)).to_have_attribute('data-complete','true')
+            pause.close()
         # Narrow CSS viewports approximate the available layout width at
         # increased browser zoom; separate tests override text spacing/size.
         for width,height in [(640,900),(320,640),(320,256)]:

@@ -47,7 +47,16 @@ window.TRAINER_CHAPTERS = [
     {title:'Close Calibration',body:"When you're happy with the results, select Close to return to what you were doing.",instruction:'Select Close in the trainer.',scene:'calibration-test',example:'good',action:'close-calibration'},
     {title:'Practice',body:"If you're ready, try Quick Calibration in real TD Control. Check your position and accuracy, and recalibrate if needed. Close Quick Calibration to return to the trainer.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
   ]},
-  {id:4,title:'Pause Gaze',summary:'Rest your eyes and resume when ready.'},
+  {id:4,title:'Pause Gaze',summary:'Rest your eyes and resume when ready.',pages:[
+    {title:'Pause Gaze Overview',body:"Sometimes you want to look at your screen without selecting anything. Pause Gaze lets you do that while keeping your computer awake. You can start using your eyes again whenever you're ready.",scene:'practice'},
+    {title:'Why Pause Gaze?',body:'Imagine watching a movie, reading an article or looking at a photo. Pause Gaze gives you a chance to look around without accidentally clicking something.',scene:'practice'},
+    {title:'Open the Off-Screen Menu',body:'Look below the middle of the bottom edge of your screen.',instruction:'Here in the trainer, select Look Below the Screen.',scene:'reveal',action:'reveal'},
+    {title:'Pause Gaze',body:'Select the highlighted Pause Gaze button.',scene:'menu',highlight:'pause',action:'pause'},
+    {title:'Gaze Is Paused',body:'Notice the orange line along the bottom of the screen. It tells you gaze is paused. You can look around without making selections.',scene:'paused',paused:true,flashPause:true},
+    {title:'Resume Gaze',body:'Ready to use your eyes again? Look below the screen.',instruction:'In this exercise, select Look Below the Screen.',scene:'reveal',paused:true,action:'reveal'},
+    {title:'Resume Interaction',body:'Select Resume Gaze. The orange line disappears and you can select things again.',scene:'resume',paused:true,action:'resume'},
+    {title:'Practice',body:"Try pausing and resuming gaze in real TD Control if you're ready. Make sure the orange line disappears before returning to the trainer.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
+  ]},
   {id:5,title:'Device Sleep',summary:'Learn about sleep and waking your device.'},
   {id:6,title:'Keyboard',summary:'Practice typing with your eyes.'},
   {id:7,title:'Switcher',summary:'Move between open applications.'},

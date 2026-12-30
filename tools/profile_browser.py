@@ -155,7 +155,7 @@ def play_chapters(page, chapters, timings):
         for action in chapter["actions"]:
             if action == "reveal":
                 selector = ".desktop button.reveal"
-            elif action == "dashboard":
+            elif action in ("dashboard", "pause", "resume"):
                 selector = ".desktop button.tool-action"
             elif action == "calibrate":
                 selector = ".desktop .dashboard-action"
@@ -264,7 +264,7 @@ def main():
                 if page.locator("#speech").get_attribute("aria-pressed") == "true":
                     page.locator("#speech").click()
                 chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.action||null)}))""")
-                if [c["id"] for c in chapters] != [1, 2, 3]:
+                if [c["id"] for c in chapters] != [1, 2, 3, 4]:
                     raise RuntimeError("Update the profiler chapter driver for the new playable chapters")
                 report["idle_menu"] = idle_sample(page, args.idle, cdp, browser_cdp)
                 # Warm cache and reach completed menu before comparing post-GC baselines.
