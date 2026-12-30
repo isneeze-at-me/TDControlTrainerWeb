@@ -466,7 +466,10 @@
     notice.append(el('h1','','Use a Windows computer or tablet'),
       el('p','','TD Control training is designed for a Windows computer or Windows tablet with eye-gaze access. This trainer is not available on mobile devices.'));
     main.replaceChildren(notice);
-  }else showMenu(false);
+  }else {
+    speechButton.disabled=false;rememberButton.disabled=false;
+    showMenu(false);
+  }
 })();
 
 

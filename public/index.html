@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Independent, guided training for people learning TD Control.">
 <title>TD Control Trainer</title>
-<link rel="stylesheet" href="styles.css?v=contrast-2">
+<link rel="stylesheet" href="styles.css?v=final-access-1">
 <script src="lessons.js?v=warning-3" defer></script>
-<script src="app.js?v=contrast-2" defer></script>
+<script src="app.js?v=final-access-1" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -16,12 +16,20 @@
   <div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><div><strong>TD Control Trainer</strong><span>Guided eye-gaze training</span></div></div>
   <nav class="header-links" aria-label="Website navigation">
     <a class="resource-link header-resource-link" href="https://alsresources.org/">alsRESOURCES.org</a>
-    <button type="button" id="speech" class="speech" aria-label="Speak" aria-pressed="true" aria-describedby="speech-help">Speak: On</button>
-    <button type="button" id="save-progress" class="save-progress" aria-label="Save Progress" aria-pressed="true">Save Progress: On</button>
+    <button type="button" id="speech" class="speech" disabled aria-label="Speak" aria-pressed="true" aria-describedby="speech-help">Speak: On</button>
+    <button type="button" id="save-progress" class="save-progress" disabled aria-label="Save Progress" aria-pressed="true">Save Progress: On</button>
   </nav>
 </header>
-<main id="main" tabindex="-1"></main>
-<footer><span>Independent training resource. Not affiliated with Tobii Dynavox.</span><div class="footer-links"><a class="resource-link footer-resource-link" href="https://alsresources.org/">alsRESOURCES.org</a><a id="privacy" class="resource-link footer-resource-link" href="privacy.html">Privacy</a></div></footer>
+<main id="main" tabindex="-1">
+  <noscript>
+    <section class="done">
+      <h1>JavaScript is needed for training</h1>
+      <p>Enable JavaScript in your browser to use the interactive trainer. The privacy and accessibility information is still available without JavaScript.</p>
+      <a class="resource-link" href="accessibility.html">Accessibility and help</a>
+    </section>
+  </noscript>
+</main>
+<footer><span>Independent training resource. Not affiliated with Tobii Dynavox.</span><div class="footer-links"><a class="resource-link footer-resource-link" href="https://alsresources.org/">alsRESOURCES.org</a><a id="privacy" class="resource-link footer-resource-link" href="privacy.html">Privacy</a><a class="resource-link footer-resource-link" href="accessibility.html">Accessibility</a></div></footer>
 <span id="speech-help" class="sr-only">Controls automatic lesson narration. During a lesson, press Escape to turn narration off.</span>
 <div id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 </body>

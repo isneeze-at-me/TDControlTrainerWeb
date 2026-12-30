@@ -26,3 +26,15 @@ Create `tdtrainer.alsresources.org` as an independent PHP/HTML website on Hostin
 Keep this project separate from the desktop repository. Use a Test branch for future development and merge to main after review. Migrate each chapter in sequence, keeping source lesson instructions and original illustrative visuals, and verify each exercise with real TD Control.
 
 
+
+## Accessibility validation
+The public Accessibility page explains operation, supported devices, feedback and known testing limitations. Review the maintainer audit before making a conformance claim.
+
+Run unit tests and browser tests from the repository root (the browser is a development-only dependency):
+```sh
+node --test tests/*.test.cjs
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_test.py
+```
+The browser test uses Playwright's installed Chromium by default. Set the optional `CHROMIUM` environment variable to an existing Chromium executable if preferred. On Windows, also test manually in Edge and Chrome using the checklist in the audit.

@@ -11,7 +11,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}'
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+        browser = p.chromium.launch(**({'executable_path': os.environ['CHROMIUM']} if os.environ.get('CHROMIUM') else {}), args=['--no-sandbox'])
         page=browser.new_page(viewport={'width':1366,'height':768})
         failures=[]
         external=[]
@@ -292,7 +292,20 @@ try:
         mobile.goto(url)
         expect(mobile.get_by_role('heading',name='Use a Windows computer or tablet')).to_be_visible()
         expect(mobile.locator('.chapter')).to_have_count(0)
+        mobile.get_by_role('link',name='Accessibility',exact=True).click()
+        expect(mobile.get_by_role('heading',name='Accessibility',exact=True)).to_be_visible()
+        assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth')
         mobile.close()
+        nojs=browser.new_page(viewport={'width':320,'height':640},java_script_enabled=False)
+        nojs.goto(url)
+        expect(nojs.get_by_role('heading',name='JavaScript is needed for training')).to_be_visible()
+        expect(nojs.get_by_role('button',name='Speak',exact=True)).to_be_disabled()
+        nojs.get_by_role('link',name='Accessibility and help').click()
+        expect(nojs.get_by_role('heading',name='Accessibility',exact=True)).to_be_visible()
+        nojs.get_by_role('link',name='Privacy Policy',exact=True).click()
+        expect(nojs.get_by_role('heading',name='Privacy Policy',exact=True)).to_be_visible()
+        expect(nojs.get_by_text('JavaScript is disabled',exact=False)).to_be_visible()
+        nojs.close()
         assert not failures, failures
         assert not external, external
         browser.close()

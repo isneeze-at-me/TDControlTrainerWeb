@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Privacy information for TD Control Trainer.">
 <title>Privacy Policy | TD Control Trainer</title>
-<link rel="stylesheet" href="styles.css?v=contrast-2">
+<link rel="stylesheet" href="styles.css?v=final-access-1">
 <script src="privacy.js?v=3" defer></script>
 </head>
 <body class="privacy-page">
@@ -43,11 +43,12 @@
     <p>Saved data has no automatic expiration. It remains in that browser profile until you clear it, the browser removes it or site data is reset. On shared devices, another person using the same browser profile may see your progress. If storage is unavailable, lessons still work for the current visit, but progress may not be saved.</p>
     <p>Turn Save Progress off in the trainer header to remove saved progress and continue training for this visit. The button below also deletes the saved progress and speech preference and sets saving to off; the off preference is kept so saving does not restart on the next visit. It does not delete Hostinger logs, data on other devices or data on the parent website. Other open trainer tabs stop saving when saving is disabled, but their current in-memory progress may remain until they are closed or reloaded.</p>
     <button type="button" id="privacy-clear" class="privacy-reset" hidden>Clear saved trainer data</button>
-    <div id="privacy-confirm" class="privacy-confirm" hidden>
-      <p>Turn off saving and clear your saved progress and speech preference? This cannot be undone.</p>
-      <div class="privacy-actions"><button type="button" id="privacy-cancel">Cancel</button><button type="button" id="privacy-confirm-clear" class="primary">Confirm clear</button></div>
+    <div id="privacy-confirm" class="privacy-confirm" role="group" aria-labelledby="privacy-confirm-message" hidden>
+      <p id="privacy-confirm-message">Turn off saving and clear your saved progress and speech preference? This cannot be undone.</p>
+      <div class="privacy-actions"><button type="button" id="privacy-cancel" aria-describedby="privacy-confirm-message">Cancel</button><button type="button" id="privacy-confirm-clear" class="primary" aria-describedby="privacy-confirm-message">Confirm clear</button></div>
     </div>
-    <p id="privacy-status" role="status" aria-live="polite" class="privacy-status"></p>
+    <p id="privacy-status" role="status" aria-live="polite" aria-atomic="true" class="privacy-status"></p>
+    <noscript><p>JavaScript is disabled, so the clear button is unavailable. Use your browser’s site-data settings to remove the trainer’s saved data.</p></noscript>
     <p>You can also clear site data for this subdomain through your browser settings, or block browser storage. After using the clear button, new progress is saved only if you turn Save Progress on again. Clearing all site data in your browser resets the setting to its default (on).</p>
   </section>
   <section aria-labelledby="privacy-speech">
@@ -60,7 +61,7 @@
     <p>The website is hosted by Hostinger. To deliver the site and support its security and operation, the web host receives ordinary technical request information. Hostinger describes its website access logs as including the time, IP address, visitor country, requested address, request status and browser user-agent information. The trainer has no application database or custom visitor analytics.</p>
     <p>Hostinger's <a href="https://www.hostinger.com/support/how-long-hostinger-keeps-website-access-logs/" rel="noreferrer">published access-log guidance</a> describes retention for its standard web-hosting access logs as up to seven days. This does not establish how long other security or infrastructure records, CDN records or separately retained copies may be kept. The exact configuration and retention of those records for this subdomain have not been independently verified; contact us for further information.</p>
     <p>The trainer does not set cookies in its own code. The browser, hosting security services or cookies scoped to the parent domain may behave separately. We do not use any cookies or other storage for advertising or cross-site tracking in the trainer itself.</p>
-    <p>Where data protection law applies, the purposes of the technical processing are to make the requested website available, troubleshoot failures and maintain security. The intended legal basis under the GDPR is legitimate interest in providing and protecting the service (Article 6(1)(f)); applicable legal obligations may also require processing. These purposes are separate from consent to optional browser storage.</p>
+    <p>Where data protection law applies, the purposes of the technical processing are to make the requested website available, troubleshoot failures and maintain security. The intended legal basis under the GDPR is legitimate interest in providing and protecting the service (Article 6(1)(f)); applicable legal obligations may also require processing. These hosting purposes are separate from the optional local progress-saving feature. Saving is on by default and can be turned off; visiting the site is not consent to unrelated processing.</p>
   </section>
   <section aria-labelledby="privacy-recipients">
     <h2 id="privacy-recipients">Recipients and international processing</h2>
@@ -83,7 +84,7 @@
   </section>
   <a class="resource-link header-resource-link privacy-return" href="./">Return to trainer</a>
 </main>
-<footer><span>Independent training resource. Not affiliated with Tobii Dynavox.</span><a class="resource-link footer-resource-link" href="https://alsresources.org/" rel="noreferrer">alsRESOURCES.org</a></footer>
+<footer><span>Independent training resource. Not affiliated with Tobii Dynavox.</span><div class="footer-links"><a class="resource-link footer-resource-link" href="https://alsresources.org/" rel="noreferrer">alsRESOURCES.org</a><a class="resource-link footer-resource-link" href="accessibility.html">Accessibility</a></div></footer>
 </body>
 </html>
 
