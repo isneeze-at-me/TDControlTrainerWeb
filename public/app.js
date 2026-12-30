@@ -205,7 +205,6 @@
   }
   function renderDashboard(page){
     const panel=el('div','dashboard-review');
-    panel.append(el('div','dashboard-review-heading','Dashboard practice'));
     const layout=el('div','dashboard-tools');
     layout.setAttribute('role','list');
     layout.setAttribute('aria-label','Dashboard tools');

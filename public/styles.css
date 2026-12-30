@@ -156,7 +156,6 @@ main.menu-view:has(.chapter-grid){display:flex;flex-direction:column}
 .tool.tool-action:focus-visible{outline:3px solid #90d8ff;outline-offset:5px}
 .menu-action-label{position:absolute;left:50%;top:75%;transform:translateX(-50%);padding:.35cqw 1cqw;border-radius:.5cqw;background:#17334f;color:white;border:1px solid var(--gold);font-size:clamp(10px,1.65cqw,23px);font-weight:700;pointer-events:none}
 .dashboard-review{position:absolute;inset:0;background:radial-gradient(ellipse at 65% 32%,#244c72,#10263d 75%);display:flex;flex-direction:column;padding:2.4cqw 3cqw 2cqw;gap:1.2cqw}
-.dashboard-review-heading{font-size:clamp(12px,2.3cqw,29px);font-weight:700;color:#dcecfb;letter-spacing:.01em;border-bottom:1px solid #6382a7;padding-bottom:.7cqw}
 .dashboard-tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:.8cqw;flex:1;min-height:0;align-items:center}
 .dashboard-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw;min-width:0;align-self:stretch;padding:.35cqw;border-radius:.75cqw;line-height:1.1;text-align:center;color:#e9f3ff}
 .dashboard-tool[data-tool="exit"]{grid-area:1/1/2/3}
