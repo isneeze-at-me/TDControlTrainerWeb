@@ -37,7 +37,7 @@ try:
         expect(pager.get_by_text('Page 2 of 2')).to_be_visible()
         expect(pager.get_by_role('button',name='Next',exact=True)).to_be_disabled()
         pager.get_by_role('button',name='Previous',exact=True).click()
-        expect(page.locator('.chapter:disabled')).to_have_count(7)
+        expect(page.locator('.chapter:disabled')).to_have_count(6)
         page.get_by_role('button',name='Speak: On').click()
         expect(page.get_by_role('button',name='Speak: Off')).to_be_visible()
         page.get_by_role('button',name='1. Off-Screen Menu').click()
@@ -135,6 +135,41 @@ try:
                 page.get_by_role('button',name='Next',exact=True).click()
                 verify_geometry()
             page.get_by_role('button',name='Menu',exact=True).click()
+            # Chapter Two shares the same fixed coach/simulator/navigation layout.
+            page.get_by_role('button',name='2. Dashboard').click()
+            page.get_by_role('button',name='Restart Lesson').click()
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 1 of 13')
+            expect(page.get_by_role('button',name='Next',exact=True)).to_be_disabled()
+            expect(page.locator('.tool')).to_have_count(6)
+            coach=page.locator('.coach').bounding_box()
+            simulator=page.locator('.desktop').bounding_box()
+            controls=page.locator('.lesson-controls').bounding_box()
+            scene=page.locator('.scene').bounding_box()
+            verify_geometry()
+            page.get_by_role('button',name='Dashboard',exact=True).click()
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 2 of 13')
+            expect(page.locator('.dashboard-tool')).to_have_count(10)
+            for icon in page.locator('.dashboard-tool img').all():
+                assert icon.evaluate('(e) => e.complete && e.naturalWidth > 0')
+            for step,label in enumerate(['Copy','Cut','Paste','Quick Calibration','Notepad','Settings','Sleep','Help','Exit or Restart','Close'],3):
+                page.get_by_role('button',name='Next',exact=True).click()
+                expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext',f'Page {step} of 13')
+                expect(page.locator('.dashboard-tool.highlight')).to_have_attribute('aria-label',label+', highlighted')
+                verify_geometry()
+                for item in page.locator('.dashboard-tool,.dashboard-label,.dashboard-icon').all():
+                    box=item.bounding_box()
+                    assert box['x']>=simulator['x']-1 and box['x']+box['width']<=simulator['x']+simulator['width']+1
+                    assert box['y']>=simulator['y']-1 and box['y']+box['height']<=simulator['y']+simulator['height']+1
+                if width==1366 and step==6:
+                    page.screenshot(path='/tmp/tdtrainer-dashboard.png',full_page=True)
+            page.get_by_role('button',name='Next',exact=True).click()
+            expect(page.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 13 of 13')
+            expect(page.locator('.dashboard-review')).to_have_count(0)
+            verify_geometry()
+            page.get_by_role('button',name='Next',exact=True).click()
+            expect(page.get_by_role('heading',name='Chapter complete')).to_be_visible()
+            page.get_by_role('button',name='Return to chapters').click()
+            expect(page.locator('.chapter').nth(1)).to_have_attribute('data-complete','true')
         mobile=browser.new_page(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
         mobile.goto(url)
         expect(mobile.get_by_role('heading',name='Use a Windows computer or tablet')).to_be_visible()
@@ -146,3 +181,4 @@ try:
     print('PASS: chapter navigation, gating, highlights, resume, completion, privacy dialog, responsive widths, no page errors and no external requests.')
 finally:
     server.shutdown()
+

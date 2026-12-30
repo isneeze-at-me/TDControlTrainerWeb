@@ -16,8 +16,12 @@ from xml.sax.saxutils import escape
 EXPECTED = '4c34d7ef318be9769a0c85768237931896bccc397fb98d12fc589aff41f2d8f1'
 KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
         'switcher': ('Switcher',0xbf), 'dashboard': ('More',0x5e),
-        'pause': ('Pause',0x71), 'continuous': ('ContinuousMode',0x16)}
-BRUSH = {2:'#FAFAFA', 3:'#FFD267'}
+        'pause': ('Pause',0x71), 'continuous': ('ContinuousMode',0x16),
+        'copy': ('Copy',0x19), 'cut': ('Cut',0x1c), 'paste': ('Paste',0x6e),
+        'calibrate': ('Calibrate',0x09), 'notepad': ('NotepadTop',0x6b),
+        'settings': ('Settings',0x8d), 'sleep': ('Sleep',0x93),
+        'exit': ('ExitApp',0x37), 'close': ('Close',0x0f)}
+BRUSH = {2:'#FAFAFA', 3:'#FFD267', 6:'#111111'}
 KEY_START, VALUE_START = 8022,13902
 FIXED = {3:3,4:0,7:2,8:0,11:2,12:0,46:2,56:4}
 VARIABLE = {6,36,52}
@@ -118,7 +122,7 @@ def convert(data,destination):
     destination.mkdir(parents=True,exist_ok=True)
     for name,(key,keyid) in KEYS.items():
         name_bytes=f'Icon.{key}.Light'.encode()
-        assert bytes([len(name_bytes)])+name_bytes in data[:KEY_START]
+        assert bytes([len(name_bytes)+4])+struct.pack('<H', keyid)+bytes([len(name_bytes)])+name_bytes in data[:KEY_START]
         offset,refs=entries[keyid]
         end=ordered[ordered.index(offset)+1]
         shapes=[];coords=[];ref=None
@@ -133,11 +137,12 @@ def convert(data,destination):
         assert len(shapes)==len(refs)
         minx,maxx=min(x for x,y in coords),max(x for x,y in coords)
         miny,maxy=min(y for x,y in coords),max(y for x,y in coords)
-        # Artwork uses a common 112x112 design space; some control handles
-        # can extend outside actual bounds but not the filled outline.
-        assert maxx<120 and maxy<120 and minx>-10 and miny>-10
-        height = {"keyboard": 72, "pause": 96}.get(name, 112)
-        svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 {height}">']
+        # The normal 112-unit artwork and 128-unit Sleep crescent use
+        # different design spaces; control points may slightly exceed bounds.
+        assert maxx<(136 if name=='sleep' else 120) and maxy<(136 if name=='sleep' else 120) and minx>-10 and miny>-10
+        height = {"keyboard": 72, "pause": 96, "cut":96, "calibrate":96, "sleep":128}.get(name, 112)
+        width = 128 if name=='sleep' else 112
+        svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">']
         for fill,rule,path in shapes:
             svg.append(f'  <path fill="{fill}" fill-rule="{rule}" d="{escape(path)}"/>')
         svg.append('</svg>')
@@ -148,3 +153,4 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('baml',type=Path);parser.add_argument('output',type=Path)
     args=parser.parse_args();convert(args.baml.read_bytes(),args.output)
+

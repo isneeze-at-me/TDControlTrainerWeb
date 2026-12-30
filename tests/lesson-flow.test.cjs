@@ -31,7 +31,7 @@ function boot(storage=new Map(),navigator={},extraChapters=0){
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,7);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,6);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -192,4 +192,54 @@ test('every chapter has one decorative icon, including later menu pages',()=>{
     if(page===0)app.button('Next').click();
   }
   assert.equal(new Set(sources).size,11);
+});
+
+
+test('Chapter 2 follows the 13-page desktop lesson; only Open Dashboard advances by simulation click',()=>{
+  let app=boot();
+  const openChapter=()=>app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard').click();
+  openChapter();
+  assert.equal(app.progress(),'Page 1 of 13');
+  assert.equal(app.button('Next').disabled,true);
+  const action=app.nodes().find(e=>e.className==='tool tool-action action');
+  assert.equal(action.attrs['aria-label'],'Dashboard');
+  assert.equal(app.nodes().filter(e=>e.className?.startsWith('tool')&&e.tag==='button').length,1);
+  app.button('Next').click();
+  assert.equal(app.progress(),'Page 1 of 13');
+  action.click();
+  assert.equal(app.progress(),'Page 2 of 13');
+  assert.equal(app.nodes().filter(e=>e.className==='dashboard-tool').length,10);
+  assert.equal(app.nodes().filter(e=>e.className==='dashboard-tool highlight').length,0);
+  for (const icon of app.nodes().filter(e=>e.className==='glyph')) {
+    assert(fs.existsSync(path.join(__dirname,'..','public',icon.attrs.src.split('?')[0])));
+    assert.equal(icon.attrs.alt,'');
+  }
+  const names=['Copy','Cut','Paste','Quick Calibration','Notepad','Settings','Sleep','Help','Exit or Restart','Close'];
+  for (const [i,name] of names.entries()){
+    app.button('Next').click();
+    assert.equal(app.progress(),'Page '+(i+3)+' of 13');
+    const selected=app.nodes().filter(e=>e.className==='dashboard-tool highlight');
+    assert.equal(selected.length,1);
+    assert.equal(selected[0].attrs['aria-label'],name+', highlighted');
+    assert.equal(app.nodes().filter(e=>e.className?.startsWith('dashboard-tool')&&e.tag==='button').length,0);
+  }
+  app.button('Previous').click();
+  assert.equal(app.progress(),'Page 11 of 13');
+  app.button('Menu').click();
+  app=boot(app.storage);
+  openChapter();
+  assert.equal(app.progress(),'Page 11 of 13');
+  app.button('Next').click();
+  app.button('Next').click();
+  assert.equal(app.progress(),'Page 13 of 13');
+  assert.equal(app.nodes().filter(e=>e.className==='dashboard-review').length,0);
+  assert.match(app.spoken.at(-1),/use Close, not Exit or Restart/);
+  app.button('Next').click();
+  assert(app.has('Chapter complete'));
+  app.button('Return to chapters').click();
+  const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard');
+  assert.equal(chapter.attrs['data-complete'],'true');
+  chapter.click();
+  assert.equal(app.progress(),'Page 1 of 13');
+  assert.equal(app.button('Next').disabled,true);
 });

@@ -2,6 +2,7 @@
 (() => {
   const chapters = window.TRAINER_CHAPTERS;
   const tools = window.TRAINER_MENU;
+  const dashboardTools = window.TRAINER_DASHBOARD;
   const key = 'td-control-trainer-web-v1';
   const main = document.querySelector('#main');
   const speechButton = document.querySelector('#speech');
@@ -152,6 +153,11 @@
   function renderScene(page) {
     const scene=el('section','scene');scene.setAttribute('aria-label','Interactive desktop practice area');
     const desktop=el('div','desktop');
+    if(page.scene==='dashboard'){
+      desktop.append(renderDashboard(page));
+      scene.append(desktop);
+      return scene;
+    }
     const wallpaper=el('div','desktop-wallpaper');wallpaper.setAttribute('aria-hidden','true');
     for(let i=0;i<3;i++) wallpaper.append(el('i'));
     desktop.append(wallpaper);
@@ -172,23 +178,54 @@
     if(page.scene==='reveal'){
       desktop.append(btn('↓  Look Below the Screen',()=>advance('reveal'),'reveal action'));
     }else if(page.scene==='menu'){
-      const strip=el('div','tool-strip');strip.setAttribute('role','list');strip.setAttribute('aria-label','Off-Screen Menu tools');
+      const strip=el('div','tool-strip');strip.setAttribute('role',page.action?'group':'list');strip.setAttribute('aria-label','Off-Screen Menu tools');
       for(const tool of tools){
-        const item=el('div','tool'+(tool.id===page.highlight?' highlight':''));
-        item.setAttribute('role','listitem');
+        const actionable=page.action===tool.id;
+        const item=actionable?btn('',()=>advance(tool.id),'tool tool-action action'):
+          el('div','tool'+(tool.id===page.highlight?' highlight':''));
+        if(!actionable)item.setAttribute('role',page.action?'img':'listitem');
         const glyph=el('img','glyph');
         glyph.setAttribute('src','assets/tdcontrol/'+tool.id+'.svg?v=1');
         glyph.setAttribute('alt','');
         glyph.setAttribute('aria-hidden','true');
         item.append(glyph,el('span','sr-only',tool.label));
-        item.setAttribute('aria-label',tool.label+(tool.id===page.highlight?', highlighted':''));
+        item.setAttribute('aria-label',tool.label+(!actionable&&tool.id===page.highlight?', highlighted':''));
         item.setAttribute('title',tool.label);
         strip.append(item);
+      }
+      if(page.action==='dashboard'){
+        const label=el('span','menu-action-label','Dashboard');
+        label.setAttribute('aria-hidden','true');
+        strip.append(label);
       }
       desktop.append(strip);
     }
     scene.append(desktop);
     return scene;
+  }
+  function renderDashboard(page){
+    const panel=el('div','dashboard-review');
+    panel.append(el('div','dashboard-review-heading','Dashboard practice'));
+    const layout=el('div','dashboard-tools');
+    layout.setAttribute('role','list');
+    layout.setAttribute('aria-label','Dashboard tools');
+    for(const tool of dashboardTools){
+      const highlighted=page.highlight===tool.id;
+      const item=el('div','dashboard-tool'+(highlighted?' highlight':''));
+      item.setAttribute('role','listitem');
+      item.setAttribute('data-tool',tool.id);
+      item.setAttribute('aria-label',tool.label+(highlighted?', highlighted':''));
+      const icon=el('span','dashboard-icon');
+      const glyph=el('img','glyph');
+      glyph.setAttribute('src','assets/tdcontrol/'+tool.id+'.svg?v=1');
+      glyph.setAttribute('alt','');
+      glyph.setAttribute('aria-hidden','true');
+      icon.append(glyph);
+      item.append(icon,el('span','dashboard-label',tool.label));
+      layout.append(item);
+    }
+    panel.append(layout);
+    return panel;
   }
   function renderLesson() {
     const page=active.pages[index];
@@ -252,3 +289,4 @@
     main.replaceChildren(notice);
   }else showMenu(false);
 })();
+

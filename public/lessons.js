@@ -11,7 +11,21 @@ window.TRAINER_CHAPTERS = [
     {title:'Continuous Mode', body:'Continuous Mode is useful when you want to repeat the same mouse action. The pointer follows your eyes like a regular mouse. Depending on your settings, you may see the Modes button instead. We’ll explore the different modes in Chapter 8.', scene:'menu', highlight:'continuous'},
     {title:'Practice Opening the Off-Screen Menu', body:'If you’re ready, try opening the real TD Control menu by looking just below the middle of your screen. Close it or look back at the trainer when you’re done. You can practice again or select Next to move on.', scene:'practice'}
   ]},
-  {id:2,title:'Dashboard',summary:'Explore system tools and settings.'},
+  {id:2,title:'Dashboard',summary:'Explore system tools and settings.',pages:[
+    {title:'Open the Dashboard',body:"You now know where to find the Off-Screen Menu. Let’s use it to open the Dashboard, where TD Control keeps its tools and settings.",instruction:'Select the highlighted Dashboard button in the simulated menu.',scene:'menu',highlight:'dashboard',action:'dashboard'},
+    {title:'Dashboard Overview',body:"The Dashboard brings useful tools together in one place. Let’s look at what each button does and when you might need it.",scene:'dashboard'},
+    {title:'Copy',body:"Imagine you’ve selected a website address to share. Copy remembers that address so you can paste it somewhere else. The original stays where it is.",scene:'dashboard',highlight:'copy'},
+    {title:'Cut',body:'Cut is useful when you want to move selected text rather than make a copy. For example, you can cut a sentence from one part of a document and paste it into another.',scene:'dashboard',highlight:'cut'},
+    {title:'Paste',body:'After copying or cutting something, choose where you want it to go and use Paste. For example, you could paste a copied website address into a message.',scene:'dashboard',highlight:'paste'},
+    {title:'Quick Calibration',body:'If buttons aren’t responding where you expect, Quick Calibration lets you check and improve your accuracy without opening Settings.',scene:'dashboard',highlight:'calibrate'},
+    {title:'Notepad',body:"Notepad gives you a place to write and edit text using your eyes. We’ll explore the keyboard and its controls later.",scene:'dashboard',highlight:'notepad'},
+    {title:'Settings',body:"Settings lets you adjust TD Control to suit the way you use your computer. We’ll explore these options in later lessons.",scene:'dashboard',highlight:'settings'},
+    {title:'Sleep',body:'Sleep saves power during longer breaks. Before using it, make sure you have a reliable way to wake your device again.',scene:'dashboard',highlight:'sleep'},
+    {title:'Help',body:'If you’re not sure how to use a Dashboard control, Help explains the available features.',scene:'dashboard',highlight:'help'},
+    {title:'Exit or Restart',body:'Exit or Restart affects TD Control itself, not just this menu. Exiting may leave you without eye-gaze control. Make sure you have a reliable way to restart TD Control before using this option.',scene:'dashboard',highlight:'exit'},
+    {title:'Close',body:"Use Close when you’re finished with the Dashboard. It takes you back to what you were doing without turning off TD Control.",scene:'dashboard',highlight:'close'},
+    {title:'Practice',body:"Try opening the real Dashboard from the Off-Screen Menu. When you’re done, use Close, not Exit or Restart, to return to the trainer. Select Next when you’re ready.",scene:'practice'}
+  ]},
   {id:3,title:'Quick Calibrate',summary:'Learn how to check and improve accuracy.'},
   {id:4,title:'Pause Gaze',summary:'Rest your eyes and resume when ready.'},
   {id:5,title:'Device Sleep',summary:'Learn about sleep and waking your device.'},
@@ -29,4 +43,20 @@ window.TRAINER_MENU = [
   {id:'dashboard',label:'Dashboard'},
   {id:'pause',label:'Pause Gaze'},
   {id:'continuous',label:'Continuous Mode'}
+];
+
+
+// Dashboard review uses the desktop trainer's original icon names and lesson
+// order. Its labeled practice layout is independent of the real TD interface.
+window.TRAINER_DASHBOARD = [
+  {id:'exit',label:'Exit or Restart'},
+  {id:'copy',label:'Copy'},
+  {id:'cut',label:'Cut'},
+  {id:'paste',label:'Paste'},
+  {id:'help',label:'Help'},
+  {id:'close',label:'Close'},
+  {id:'calibrate',label:'Quick Calibration'},
+  {id:'notepad',label:'Notepad'},
+  {id:'settings',label:'Settings'},
+  {id:'sleep',label:'Sleep'}
 ];
