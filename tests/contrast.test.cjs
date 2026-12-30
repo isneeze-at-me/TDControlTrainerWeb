@@ -16,3 +16,21 @@ test('primary button hover white text exceeds WCAG AA normal-text contrast',()=>
   assert(hover);
   assert(contrast('ffffff',hover[1])>=4.5);
 });
+
+test('trainer button borders and focus colors meet contrast for sampled backgrounds',()=>{
+  const line=css.match(/--line:#([0-9a-f]{6})/i)[1];
+  for(const background of ['233a58','2e4b6e','14283f','1b3150']){
+    assert(contrast(line,background)>=3,background);
+    assert(contrast('90d8ff',background)>=3,background);
+  }
+  const warning=css.match(/\.warning-icon\{[^}]*background:#([0-9a-f]{6})/)[1];
+  assert(contrast('ffffff',warning)>=4.5);
+  assert(contrast('ffffff','14283f')>=4.5);
+  for(const ring of ['50d9ff','ffc94f']) assert(contrast(ring,'244c72')>=3);
+});
+test('transparent practice target expansion and forced colors are defined',()=>{
+  assert.match(css,/\.tool\.tool-action::before\{[^}]*44px[^}]*pointer-events:auto/);
+  assert.match(css,/\.desktop \.reveal\.action::before\{[^}]*44px[^}]*pointer-events:auto/);
+  assert.match(css,/@media\(forced-colors:active\)/);
+  assert.match(css,/\.tool\.tool-action::after,\.desktop \.reveal\.action::after\{border:3px dashed Highlight/);
+});

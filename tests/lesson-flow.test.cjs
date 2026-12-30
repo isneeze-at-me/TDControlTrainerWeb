@@ -26,7 +26,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
     window.matchMedia=()=>({get matches(){return layoutMode.narrow}});
     window.innerHeight=800;
     const create=document.createElement;
-    document.createElement=tag=>{const e=create(tag);e.getBoundingClientRect=()=>({top:0,bottom:0});e.clientHeight=100;e.scrollHeight=layoutMode.overflow?200:100;return e;};
+    document.createElement=tag=>{const e=create(tag);e.getBoundingClientRect=()=>({top:0,bottom:0,width:e.className==='desktop'?layoutMode.desktopWidth:undefined});e.clientHeight=100;e.scrollHeight=layoutMode.overflow?200:100;return e;};
   }
   const context=vm.createContext({window,document,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','lessons.js'),'utf8'),context);
@@ -393,4 +393,34 @@ test('missing local voice status clears on menu and does not use remote voice',(
   assert.equal(app.spoken.length,0);
   app.button('Menu').click();
   assert.equal(app.ids.announcement.textContent,'');
+});
+
+
+test('selection and review cues identify highlighted tools without affecting accessible names or narration',()=>{
+  const app=boot();
+  const cue=()=>app.nodes().find(e=>e.className==='simulation-cue');
+  app.chapter().click();
+  assert.equal(cue().textContent,'Select: Look Below the Screen');
+  assert.equal(cue().attrs['aria-hidden'],'true');
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(cue(),undefined);
+  app.button('Next').click();
+  assert.equal(cue().textContent,'Review: Help');
+  assert.equal(app.highlight()[0].attrs['aria-label'],'Help, highlighted');
+  assert.doesNotMatch(app.spoken.at(-1),/Review: Help/);
+  app.button('Menu').click();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard').click();
+  app.button('↓  Look Below the Screen').click();
+  assert(app.has('Select: Dashboard'));
+  app.nodes().find(e=>e.className==='tool tool-action action').click();
+  assert.equal(cue(),undefined);
+  app.button('Next').click();
+  assert.equal(cue().textContent,'Review: Copy');
+});
+
+test('cramped simulator actions switch to the large equivalent even outside the narrow breakpoint',()=>{
+  const app=boot(new Map(),{},0,{narrow:false,desktopWidth:340});
+  app.chapter().click();
+  assert.equal(app.ids.main.className,'lesson-view scroll-layout');
+  assert(app.button('Reveal Off-Screen Menu'));
 });

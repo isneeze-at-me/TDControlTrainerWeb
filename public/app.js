@@ -257,11 +257,20 @@
     }
     scene.append(list);
   }
+  function simulationCue(text){
+    const cue=el('span','simulation-cue',text);
+    // The current lesson's heading/instructions and diagram already describe
+    // the highlighted control. This extra text is for visual disambiguation.
+    cue.setAttribute('aria-hidden','true');
+    return cue;
+  }
   function renderScene(page) {
     const scene=el('section','scene');scene.setAttribute('aria-label','Interactive desktop practice area');
     const desktop=el('div','desktop');
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page));
+      const reviewed=dashboardTools.find(tool=>tool.id===page.highlight);
+      if(reviewed)desktop.append(simulationCue('Review: '+reviewed.label));
       scene.append(desktop);
       appendReflowTools(scene,dashboardTools,page);
       return scene;
@@ -275,7 +284,11 @@
       item.append(el('i','desktop-icon icon-'+kind),el('span','',label));
       shortcuts.append(item);
     }
-    desktop.append(shortcuts,el('div','scene-label','Practice desktop'));
+    desktop.append(shortcuts);
+    const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
+    if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
+    else if(reviewed)desktop.append(simulationCue('Review: '+reviewed.label));
+    else if(!page.action)desktop.append(el('div','scene-label','Practice desktop'));
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -302,7 +315,7 @@
         strip.append(item);
       }
       if(page.action==='dashboard'){
-        const label=el('span','menu-action-label','Dashboard');
+        const label=el('span','menu-action-label','Select: Dashboard');
         label.setAttribute('aria-hidden','true');
         strip.append(label);
       }
@@ -346,7 +359,11 @@
       const controlBounds=controls.getBoundingClientRect();
       const coachBounds=coach.getBoundingClientRect();
       const sceneBounds=scene.getBoundingClientRect();
-      if(narrow.matches || overflows(coach) || overflows(copy) || overflows(controls) ||
+      const desktopWidth=scene.children[0]?.getBoundingClientRect()?.width;
+      // If a short viewport leaves too little real space between simulated
+      // controls, use the scrolling layout with its large alternative action.
+      const crampedAction=active?.pages.some(lesson=>lesson.action) && desktopWidth>0 && desktopWidth<400;
+      if(narrow.matches || crampedAction || overflows(coach) || overflows(copy) || overflows(controls) ||
          coachBounds.bottom>controlBounds.top+2 || sceneBounds.bottom>controlBounds.top+2 ||
          controlBounds.bottom>window.innerHeight+2){
         main.className='lesson-view scroll-layout';

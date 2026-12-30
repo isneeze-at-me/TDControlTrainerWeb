@@ -251,6 +251,30 @@ try:
         expect(keyboard.get_by_role('heading',name='Choose a chapter')).to_be_focused()
         expect(keyboard).to_have_title('TD Control Trainer')
         keyboard.close()
+        # Check the transparent hit area and high-contrast indicators.
+        targets=browser.new_page(viewport={'width':912,'height':520})
+        targets.goto(url)
+        targets.get_by_role('button',name='2. Dashboard').click()
+        expect(targets.locator('.simulation-cue')).to_have_text('Select: Look Below the Screen')
+        targets.get_by_role('button',name='Look Below the Screen').click()
+        expect(targets.locator('.menu-action-label')).to_have_text('Select: Dashboard')
+        target=targets.get_by_role('button',name='Dashboard',exact=True)
+        if targets.locator('.lesson-view').get_attribute('class')=='lesson-view':
+            assert target.evaluate('''e=>{
+              const r=e.getBoundingClientRect(), s=getComputedStyle(e,'::before');
+              return r.width-parseFloat(s.left)-parseFloat(s.right)>=43
+                  && r.height-parseFloat(s.top)-parseFloat(s.bottom)>=43
+                  && e.contains(document.elementFromPoint(r.left+r.width/2+21,r.top+r.height/2));
+            }''')
+        else:
+            expect(targets.get_by_role('button',name='Select Dashboard')).to_be_visible()
+        targets.emulate_media(forced_colors='active')
+        assert target.evaluate("e=>getComputedStyle(e,'::after').borderTopStyle==='dashed'")
+        target.click()
+        targets.get_by_role('button',name='Next',exact=True).click()
+        expect(targets.locator('.simulation-cue')).to_have_text('Review: Copy')
+        assert targets.locator('.dashboard-tool.highlight .dashboard-icon').evaluate("e=>getComputedStyle(e,'::after').borderTopStyle==='solid'")
+        targets.close()
         # Separate browser context: test privacy page at narrow widths and
         # confirm that clearing removes only the trainer entry.
         private_page=browser.new_page(viewport={'width':320,'height':640})
