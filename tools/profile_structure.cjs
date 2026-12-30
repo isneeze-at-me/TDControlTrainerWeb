@@ -41,7 +41,7 @@ const ids=Object.fromEntries(['main','speech','save-progress','announcement'].ma
 const document={querySelector:s=>ids[s.slice(1)],createElement:t=>{metrics.elements++;return new Element(t)}};
 const storage=new Map();
 const window={navigator:{},innerHeight:900,matchMedia:()=>({matches:false}),ResizeObserver:MockObserver,
-  addEventListener(){windowListeners++;},scrollTo(){},speechSynthesis:{
+  addEventListener(){windowListeners++;},scrollTo(){},setTimeout(){return 1;},clearTimeout(){},speechSynthesis:{
     onvoiceschanged:null,addEventListener(){},cancel(){metrics.speechCancels++;},getVoices(){metrics.voiceLists++;return [{lang:'en-US',localService:true}];},speak(){metrics.speechStarts++;}
   }};
 const ctx=vm.createContext({window,document,localStorage:{

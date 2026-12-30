@@ -222,14 +222,18 @@
   });
   speechButton.addEventListener('click',toggleSpeech);
   updateSpeech();
-  window.addEventListener('pagehide',stopSpeech);
+  window.addEventListener('pagehide',()=>{stopSpeech();lessonView?.scene.demo?.suspend();});
   // When the browser restores a trainer page from its back/forward cache,
   // reload to obtain the current saved state, rather than resurrecting data
   // that the user may have cleared on the privacy page.
   window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload();});
   let lessonLayoutObserver=null, resizeLesson=null, lessonView=null;
   window.addEventListener('resize',()=>resizeLesson?.());
-  function stopLessonLayout(){lessonLayoutObserver?.disconnect();lessonLayoutObserver=null;resizeLesson=null;}
+  document.addEventListener?.('visibilitychange',()=>{
+    const demo=lessonView?.scene.demo;
+    if(document.hidden)demo?.suspend();else demo?.resume();
+  });
+  function stopLessonLayout(){lessonView?.scene.demo?.dispose();lessonLayoutObserver?.disconnect();lessonLayoutObserver=null;resizeLesson=null;}
   function showMenu(moveFocus=true) {
     stopLessonLayout();lessonView=null;
     announce('');document.title='TD Control Trainer';
@@ -409,63 +413,108 @@
     panel.append(layout);
     return panel;
   }
+  // Match the desktop trainer's looping examples without a 20 Hz JS tick.
+  // Only the currently visible scene may schedule work. The browser paints
+  // the short position transition; a second timer updates its settled caption.
+  function calibrationPlayback(scene,heading,interval,step,settle){
+    let timer=null,phaseTimer=null,disposed=false;
+    let paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+    const buttons=[];
+    const updateButtons=()=>{for(const button of buttons){
+      button.textContent=paused?'Play':'Pause';
+      button.setAttribute('aria-label',(paused?'Play':'Pause')+' demonstration');
+    }};
+    const eligible=()=>!disposed&&!paused&&!document.hidden&&lessonView?.scene===scene;
+    const suspend=()=>{
+      if(timer!==null)window.clearTimeout(timer);
+      if(phaseTimer!==null){window.clearTimeout(phaseTimer);settle?.();}
+      timer=phaseTimer=null;
+      heading.setAttribute('data-playing','false');
+    };
+    const resume=()=>{
+      if(!eligible()||timer!==null)return;
+      heading.setAttribute('data-playing','true');
+      timer=window.setTimeout(function tick(){
+        timer=null;
+        if(!eligible())return;
+        step(!!settle);
+        if(settle)phaseTimer=window.setTimeout(()=>{phaseTimer=null;if(eligible())settle();},800);
+        resume();
+      },interval);
+    };
+    const toggle=()=>{paused=!paused;updateButtons();if(paused)suspend();else resume();};
+    buttons.push(btn('',toggle,'calibration-playback'),btn('',toggle,'calibration-playback-reflow'));
+    heading.append(buttons[0]);scene.append(buttons[1]);
+    updateButtons();
+    scene.demo={resume,suspend,dispose(){disposed=true;suspend();}};
+  }
   function renderCalibration(page,scene,desktop,perform){
     const panel=el('div','calibration-demo');
     desktop.append(panel);
-    const title=el('div','calibration-title',page.scene==='track-status'?'Track Status':page.scene==='calibration-test'?'Calibration accuracy':'Calibration practice');
-    panel.append(title);
+    const title=el('div','calibration-title',page.scene==='track-status'?'Track Status':page.scene==='calibration-test'?'Test Calibration':'Calibration practice');
+    const heading=el('div','calibration-heading');heading.append(title);panel.append(heading);
     if(page.scene==='track-status'){
       const diagram=el('div','track-diagram');
       diagram.setAttribute('aria-hidden','true');
       const eyes=el('div','track-eyes'),pair=el('div','track-pair');
       pair.append(el('span','eye-dot'),el('span','eye-dot'));eyes.append(pair);
       const distance=el('div','track-distance');
-      for(const color of ['red','yellow','green','yellow','red'])distance.append(el('span','distance-'+color));
       const arrow=el('span','track-arrow','◀');distance.append(arrow);
       diagram.append(eyes,distance);panel.append(diagram);
-      const feedback=el('p','calibration-feedback');feedback.setAttribute('role','status');
+      const feedback=el('p','calibration-feedback');
       panel.append(feedback);
       const largeFeedback=el('p','calibration-reflow-feedback');largeFeedback.setAttribute('aria-hidden','true');scene.append(largeFeedback);
       const examples=page.example==='eyes'?[
-        [50,50,50,'Both eyes centered'],[50,20,50,'Eyes too high'],[50,80,50,'Eyes too low'],[24,50,50,'Eyes too far left'],[76,50,50,'Eyes too far right']
+        [50,22,50,'Too high',false],[50,78,50,'Too low',false],[26,50,50,'Too far left',false],[74,50,50,'Too far right',false],[50,50,50,'Good position',true]
       ]:page.example==='distance'?[
-        [50,50,50,'Suitable distance'],[50,50,10,'Too close'],[50,50,90,'Too far away']
+        [50,50,12,'Too close',false],[50,50,88,'Too far',false],[50,50,50,'Perfect distance',true]
       ]:page.example==='optimal'?[
-        [50,50,50,'Eyes centered and suitable distance'],[28,24,10,'Eyes high and left; too close'],[66,76,90,'Eyes low and right; too far away']
-      ]:[[50,50,50,'Both eyes visible at a suitable distance']];
+        [50,78,50,'Too low — move higher',false],[50,50,12,'Too close',false],[50,50,88,'Too far',false],[50,50,50,'Good position • Perfect distance',true]
+      ]:[[50,50,50,'Good position • Perfect distance',true]];
       let current=0;
-      const update=()=>{const [x,y,d,label]=examples[current];pair.style.left=x+'%';pair.style.top=y+'%';arrow.style.top=d+'%';feedback.textContent='Simulated: '+label+'.';largeFeedback.textContent=feedback.textContent;};
-      update();
+      const caption=(changing=false)=>{
+        const [,,,label,good]=examples[current];
+        feedback.textContent='Simulated: '+(changing?'Changing position…':label)+ (changing?'':'.');
+        feedback.setAttribute('data-good',String(!changing&&good));
+        largeFeedback.textContent=feedback.textContent;
+        largeFeedback.setAttribute('data-good',String(!changing&&good));
+      };
+      const paint=(changing=false)=>{const [x,y,d]=examples[current];pair.style.left=x+'%';pair.style.top=y+'%';arrow.style.top=d+'%';caption(changing);};
+      paint();
       if(examples.length>1){
-        const next=()=>{current=(current+1)%examples.length;update();};
-        panel.append(btn('Show next example',next,'calibration-example'));
-        scene.append(btn('Show next example (large)',next,'reflow-action'));
+        calibrationPlayback(scene,heading,3000,changing=>{current=(current+1)%examples.length;paint(changing);},()=>caption());
       }
       return;
     }
     if(page.scene==='calibration-test'){
       const field=el('div','accuracy-field');field.setAttribute('aria-hidden','true');
-      const positions=[[12,20],[50,20],[88,20],[12,50],[88,50],[12,80],[50,80],[88,80]];
+      const positions=[[12,20],[50,20],[88,20],[12,50],[50,50],[88,50],[12,80],[88,80]];
       const poor=page.example==='poor';
       for(const [x,y] of positions){
         const target=el('span','accuracy-target');target.style.left=x+'%';target.style.top=y+'%';target.append(el('span','accuracy-center'));field.append(target);
       }
       const gaze=el('span','accuracy-gaze');field.append(gaze);panel.append(field);
-      const feedback=el('p','calibration-feedback');feedback.setAttribute('role','status');panel.append(feedback);
+      const feedback=el('p','calibration-feedback');panel.append(feedback);
       const largeFeedback=el('p','calibration-reflow-feedback');largeFeedback.setAttribute('aria-hidden','true');scene.append(largeFeedback);
       let current=0;
-      const update=()=>{const [x,y]=positions[current];gaze.style.left=(x+(poor?6:1))+'%';gaze.style.top=(y+(poor?11:1))+'%';feedback.textContent='Simulated indicator: '+(poor?'outside':'inside')+' target '+(current+1)+' of '+positions.length+'.';largeFeedback.textContent=feedback.textContent;};
+      const update=()=>{const [x,y]=positions[current];gaze.style.left=(x+(poor?5.5:page.title==='Test Calibration'?1.6:.7))+'%';gaze.style.top=(y+(poor?-6:1))+'%';feedback.textContent='Simulated indicator: '+(poor?'outside':'inside')+' target '+(current+1)+' of '+positions.length+'.';largeFeedback.textContent=feedback.textContent;};
       update();
+      calibrationPlayback(scene,heading,2000,()=>{current=(current+1)%positions.length;update();});
       const controls=el('div','calibration-controls');panel.append(controls);
-      if(page.action){
-        const label=page.action==='start-calibration'?'Calibrate':'Close';
-        controls.append(btn(label,()=>perform(page.action),'calibration-control action'));
-        scene.append(btn('Select '+label,()=>perform(page.action),'reflow-action action'));
-      }else{
-        const next=()=>{current=(current+1)%positions.length;update();};
-        controls.append(btn('Show next target',next,'calibration-control'));
-        if(page.review)controls.append(el('span','calibration-review','Calibrate'));
-        scene.append(btn('Show next target (large)',next,'reflow-action'));
+      const statusPreview=el('div','mini-track-status');statusPreview.setAttribute('role','img');
+      statusPreview.setAttribute('aria-label','Simulated track status: eyes centered, suitable distance');
+      const miniEyes=el('span','mini-track-eyes');
+      miniEyes.append(el('i'),el('i'));
+      statusPreview.append(miniEyes,el('span','mini-distance'));
+      for(const [label,action] of [['Close','close-calibration'],['Calibrate','start-calibration']]){
+        if(label==='Calibrate')controls.append(statusPreview);
+        if(page.action===action){
+          controls.append(btn(label,()=>perform(action),'calibration-control action'));
+          scene.append(btn('Select '+label,()=>perform(action),'reflow-action action'));
+        }else{
+          const review=el('span','calibration-review'+(page.review===label?' reviewed':''),label);
+          controls.append(review);
+        }
       }
       return;
     }
@@ -642,10 +691,12 @@
       if(!page.action&&!view.page.action&&page.scene===view.page.scene&&['menu','dashboard'].includes(page.scene)){
         updateReviewScene(view.scene,page);
       }else if(page!==view.page){
+        view.scene.demo?.dispose();
         const scene=renderScene(page);view.content.replaceChild(scene,view.scene);view.scene=scene;
       }
       view.page=page;view.checkLayout?.();
     }
+    view.scene.demo?.resume();
     window.scrollTo(0,0);heading.focus();narrate(page);
   }
   function complete(){

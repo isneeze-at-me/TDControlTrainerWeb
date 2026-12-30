@@ -22,14 +22,29 @@ class Element {
 const key='td-control-trainer-web-v1',choiceKey='td-control-trainer-storage-choice-v1';
 function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,layoutMode=null,voices=[{lang:'en-US',localService:true}],speechOptions={}){
   const ids=Object.fromEntries(['main','speech','save-progress','announcement'].map(id=>[id,new Element('div')]));
-  const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
+  const documentEvents={};
+  const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t),hidden:false,addEventListener:(name,fn)=>{documentEvents[name]=fn;}};
   const spoken=[],events={},cancelled=[],utterances=[],voiceListeners={};
   let voiceReads=0;
   const synthesis={cancel(){cancelled.push(true)},getVoices(){voiceReads++;if(speechOptions.throwVoices)throw new Error('unavailable');return voices;},speak(u){utterances.push(u);spoken.push(u.text);}};
   if(!speechOptions.noEvents){synthesis.addEventListener=(name,fn)=>{voiceListeners[name]=fn};synthesis.onvoiceschanged=null;}
   const window={navigator,speechSynthesis:speechOptions.noSynthesis?undefined:synthesis,addEventListener(name,fn){events[name]=fn},scrollTo(){}};
+  let now=0,nextTimer=1;
+  const timers=new Map();
+  window.setTimeout=(fn,delay)=>{const id=nextTimer++;timers.set(id,{fn,at:now+delay});return id;};
+  window.clearTimeout=id=>timers.delete(id);
+  const tick=ms=>{
+    const end=now+ms;
+    while(true){
+      const next=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+      if(!next)break;
+      now=next[1].at;timers.delete(next[0]);next[1].fn();
+    }
+    now=end;
+  };
+  const setHidden=hidden=>{document.hidden=hidden;documentEvents.visibilitychange?.();};
   if(layoutMode){
-    window.matchMedia=()=>({get matches(){return layoutMode.narrow}});
+    window.matchMedia=query=>({get matches(){return query.includes('prefers-reduced-motion')?!!layoutMode.reduced:layoutMode.narrow}});
     window.innerHeight=800;
     const create=document.createElement;
     document.createElement=tag=>{const e=create(tag);e.getBoundingClientRect=()=>({top:0,bottom:0,width:e.className==='desktop'?layoutMode.desktopWidth:undefined});e.clientHeight=100;e.scrollHeight=layoutMode.overflow?200:100;return e;};
@@ -39,7 +54,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
   for(let i=0;i<extraChapters;i++)window.TRAINER_CHAPTERS.push({id:12+i,title:'Test Chapter '+(12+i),summary:'Pagination fixture',pages:[{title:'Test',body:'Test',scene:'practice'}]});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','app.js'),'utf8'),context);
   const nodes=()=>ids.main.all();
-  return {document,ids,spoken,cancelled,utterances,voiceReads:()=>voiceReads,setVoices(list,emit=true){voices=list;if(emit)voiceListeners.voiceschanged?.();},storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
+  return {document,ids,spoken,cancelled,utterances,tick,setHidden,timerCount:()=>timers.size,voiceReads:()=>voiceReads,setVoices(list,emit=true){voices=list;if(emit)voiceListeners.voiceschanged?.();},storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
 }
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
@@ -606,12 +621,17 @@ test('Chapter 3 calibration lesson guides all 18 pages and requires four distinc
   app.nodes().find(e=>e.className==='dashboard-tool dashboard-action action').click();
   assert.equal(app.progress(),'Page 4 of 18');
   next();
-  assert(app.has('Simulated: Both eyes centered.'));
-  app.button('Show next example').click();assert(app.has('Simulated: Eyes too high.'));
-  next();app.button('Show next example').click();assert(app.has('Simulated: Too close.'));
+  assert(app.has('Simulated: Too high.'));
+  assert(!app.button('Show next example'));
+  app.tick(2999);assert(app.has('Simulated: Too high.'));
+  app.tick(1);assert(app.has('Simulated: Changing position…'));
+  app.tick(800);assert(app.has('Simulated: Too low.'));
+  next();assert(app.has('Simulated: Too close.'));
+  app.tick(3800);assert(app.has('Simulated: Too far.'));
   next();next();next();next();
   assert(app.has('Simulated indicator: outside target 1 of 8.'));
-  app.button('Show next target').click();assert(app.has('Simulated indicator: outside target 2 of 8.'));
+  assert(!app.button('Show next target'));
+  app.tick(2000);assert(app.has('Simulated indicator: outside target 2 of 8.'));
   next();next();
   assert.equal(app.progress(),'Page 12 of 18');assert(app.button('Next').disabled);
   app.button('Calibrate').click();assert.equal(app.progress(),'Page 13 of 18');
@@ -631,4 +651,36 @@ test('Chapter 3 calibration lesson guides all 18 pages and requires four distinc
   app.button('Close').click();assert.equal(app.progress(),'Page 18 of 18');
   next();assert(JSON.parse(app.storage.get(key)).completed.includes(3));
   open();assert.equal(app.progress(),'Page 1 of 18');
+});
+
+test('calibration autoplay pauses, resumes, loops, stops on hide/navigation and respects reduced motion',()=>{
+  const app=boot();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='3. Quick Calibrate').click();
+  const next=()=>app.button('Next').click();
+  next();app.nodes().find(e=>e.className==='tool tool-action action').click();
+  app.nodes().find(e=>e.className==='dashboard-tool dashboard-action action').click();
+  assert.equal(app.timerCount(),0);
+  next();assert.equal(app.timerCount(),1);
+  app.tick(3800);assert(app.has('Simulated: Too low.'));
+  app.button('Pause').click();assert.equal(app.timerCount(),0);
+  app.tick(20000);assert(app.has('Simulated: Too low.'));
+  app.button('Play').click();app.tick(3800);assert(app.has('Simulated: Too far left.'));
+  app.setHidden(true);assert.equal(app.timerCount(),0);
+  app.tick(20000);assert(app.has('Simulated: Too far left.'));
+  app.setHidden(false);app.tick(3800);assert(app.has('Simulated: Too far right.'));
+  app.tick(3000);assert(app.has('Simulated: Good position.'));
+  app.tick(3000);assert(app.has('Simulated: Too high.'));
+  next();assert.equal(app.timerCount(),1);
+  app.button('Menu').click();assert.equal(app.timerCount(),0);
+  app.tick(20000);
+  const reduced=boot(new Map(),{},0,{narrow:false,desktopWidth:800,reduced:true});
+  reduced.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='3. Quick Calibrate').click();
+  reduced.button('Next').click();
+  reduced.nodes().find(e=>e.className==='tool tool-action action').click();
+  reduced.nodes().find(e=>e.className==='dashboard-tool dashboard-action action').click();
+  reduced.button('Next').click();
+  assert.equal(reduced.timerCount(),0);
+  assert(reduced.button('Play'));
+  reduced.button('Play').click();assert.equal(reduced.timerCount(),1);
+  reduced.events.pagehide();assert.equal(reduced.timerCount(),0);
 });

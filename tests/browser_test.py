@@ -208,8 +208,11 @@ try:
             click_visible('.desktop button.tool-action','.reflow-action')
             click_visible('.dashboard-action','.reflow-action')
             next_button.click()
-            click_visible('.calibration-example','.reflow-action')
-            expect(calibration.locator('.calibration-feedback')).to_have_text('Simulated: Eyes too high.')
+            expect(calibration.locator('.calibration-feedback')).to_have_text('Simulated: Too high.')
+            expect(calibration.locator('.calibration-feedback')).to_have_text('Simulated: Too low.',timeout=6000)
+            click_visible('.calibration-playback','.calibration-playback-reflow')
+            expect(calibration.get_by_role('button',name='Play demonstration')).to_be_visible()
+            click_visible('.calibration-playback','.calibration-playback-reflow')
             for _ in range(7):
                 next_button.click()
                 assert calibration.evaluate('document.documentElement.scrollWidth <= innerWidth')

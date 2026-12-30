@@ -10,7 +10,7 @@ Independent, guided-only training for people learning TD Control. Proposed URL: 
 - On-device progress and speech-preference storage (on by default, with an off switch); no analytics, account, external assets or backend.
 - Independent, labeled visual training diagrams using the existing desktop trainer icon artwork; no real TD Control control APIs.
 
-Chapters 4 through 11 are listed as Coming soon, not playable. Calibration diagrams use simulated examples, not live gaze or calibration measurements. Native Tobii gaze tracking and Windows voice parity are not implemented. Real TD Control can be used to click the browser controls; physical-device validation remains required. Browser speech availability depends on the platform and browser.
+Chapters 4 through 11 are listed as Coming soon, not playable. Calibration demonstrations play automatically using the Windows trainer’s example order and timing, with a Pause/Play control and reduced-motion support. They use simulated examples, not live gaze or calibration measurements. Native Tobii gaze tracking and Windows voice parity are not implemented. Real TD Control can be used to click the browser controls; physical-device validation remains required. Browser speech availability depends on the platform and browser.
 
 ## Run locally
 Serve only `public/`:
