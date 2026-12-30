@@ -733,39 +733,53 @@ test('Chapter 4 guides pause, persistent simulated status, resume and completion
   open();assert.equal(app.progress(),'Page 1 of 8');assert(!line());
 });
 
-test('Chapter 4 page 2 plays a local silent cat video, supports pause and releases media',()=>{
+test('Chapter 4 keeps one local silent video through all pages and releases it on exit',()=>{
   const app=boot();
   const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='4. Pause Gaze');
   chapter.click();
-  assert(!app.nodes().find(e=>e.tag==='video'));
-  app.button('Next').click();
-  assert.equal(app.progress(),'Page 2 of 8');
   const video=app.nodes().find(e=>e.tag==='video');
-  assert(video);
   const desktop=app.nodes().find(e=>e.className==='desktop');
-  assert(desktop.all().includes(video));
+  const player=app.nodes().find(e=>e.className==='cat-video-window');
+  assert(video&&desktop.all().includes(video)&&player.all().includes(video));
   assert.equal(video.attrs.src,'assets/cat-demo.mp4?v=1');
   assert.equal(video.attrs.poster,'assets/cat-demo.webp?v=1');
   assert(video.muted&&video.loop&&video.playsInline);
   assert(!video.paused);
   assert.equal(app.timerCount(),0);
   for(const name of [video.attrs.src,video.attrs.poster])assert(fs.existsSync(path.join(__dirname,'..','public',name.split('?')[0])));
+  const sameVideo=()=>{
+    assert.equal(app.nodes().find(e=>e.tag==='video'),video);
+    assert.equal(app.nodes().find(e=>e.className==='desktop'),desktop);
+    assert.equal(app.nodes().find(e=>e.className==='cat-video-window'),player);
+    assert(!video.released);
+  };
+  const next=()=>app.button('Next').click();
   const toggle=()=>app.nodes().find(e=>e.className==='cat-video-toggle').click();
+  next();sameVideo();assert.equal(app.progress(),'Page 2 of 8');
   toggle();assert(video.paused);
+  next();sameVideo();assert(video.paused);
   toggle();assert(!video.paused);
   app.setHidden(true);assert(video.paused);
   app.setHidden(false);assert(!video.paused);
-  app.button('Next').click();
-  assert(video.paused&&video.released);
-  assert.equal(video.attrs.src,undefined);
+  const reveal=app.button('↓  Look Below the Screen');
+  reveal.click();sameVideo();
+  app.nodes().find(e=>e.className==='tool tool-action action').click();sameVideo();assert(!video.paused);
+  assert(app.nodes().find(e=>e.className==='paused-gaze-line'));
+  next();sameVideo();assert.equal(app.progress(),'Page 6 of 8');
+  reveal.click();assert.equal(app.progress(),'Page 6 of 8'); // stale action
+  app.button('↓  Look Below the Screen').click();sameVideo();
+  app.nodes().find(e=>e.className==='tool tool-action action resume-tool').click();sameVideo();
+  assert(!app.nodes().find(e=>e.className==='paused-gaze-line'));assert(!video.paused);
+  app.button('Previous').click();sameVideo();
+  app.nodes().find(e=>e.className==='tool tool-action action resume-tool').click();sameVideo();
+  next();assert(video.paused&&video.released);assert.equal(video.attrs.src,undefined);
   assert(!app.nodes().find(e=>e.tag==='video'));
-  app.button('Previous').click();
-  const newVideo=app.nodes().find(e=>e.tag==='video');
-  assert(newVideo!==video);assert(!newVideo.paused);
-  app.button('Menu').click();assert(newVideo.paused&&newVideo.released);
   const reduced=boot(new Map(),{},0,{narrow:false,desktopWidth:800,reduced:true});
   reduced.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='4. Pause Gaze').click();
+  const reducedVideo=reduced.nodes().find(e=>e.tag==='video');
+  assert(reducedVideo.paused);
   reduced.button('Next').click();
-  assert(reduced.nodes().find(e=>e.tag==='video').paused);
+  assert.equal(reduced.nodes().find(e=>e.tag==='video'),reducedVideo);
   assert.equal(reduced.nodes().find(e=>e.className==='cat-video-toggle').attrs['aria-label'],'Play sample video');
+  reduced.button('Menu').click();assert(reducedVideo.released);
 });

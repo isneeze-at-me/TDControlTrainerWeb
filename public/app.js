@@ -317,10 +317,19 @@
     cue.setAttribute('aria-hidden','true');
     return cue;
   }
-  function renderScene(page) {
-    const scene=el('section','scene');scene.setAttribute('aria-label','Interactive desktop practice area');
-    const desktop=el('div','desktop');
-    const perform=id=>{if(lessonView?.scene===scene)advance(id);};
+  function renderScene(page,persistentScene=null) {
+    const scene=persistentScene||el('section','scene');scene.setAttribute('aria-label','Interactive desktop practice area');
+    const desktop=persistentScene?scene.children[0]:el('div','desktop');
+    const hasCatVideo=!!active?.catVideo;
+    // Keep the mounted video and its playback state; replace only the
+    // simulated desktop decorations and current lesson controls.
+    if(persistentScene){
+      for(const node of Array.from(desktop.children))if(node!==scene.catVideoWindow)desktop.removeChild(node);
+      for(const node of Array.from(scene.children))if(node!==desktop&&node!==scene.catVideoReflow)scene.removeChild(node);
+    }
+    const token=Symbol();
+    scene.renderToken=token;
+    const perform=id=>{if(lessonView?.scene===scene&&scene.renderToken===token)advance(id);};
     scene.reviewItems=[];scene.reflowItems=[];scene.reviewCue=null;
     if(page.scene==='track-status'||page.scene==='calibration-test'||page.scene==='calibration-targets'){
       scene.append(desktop);
@@ -349,7 +358,7 @@
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(!page.action&&page.scene!=='cat-video'){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -357,6 +366,7 @@
     }
     taskbar.append(taskItems,el('span','tray','◈  ▰  2:30 PM'));
     desktop.append(taskbar);
+    if(hasCatVideo&&!scene.catVideoWindow)renderCatVideo(scene,desktop);
     if(page.paused){
       const line=el('div','paused-gaze-line');line.setAttribute('role','img');
       line.setAttribute('aria-label','Orange bottom line: gaze is paused in the simulation');
@@ -368,9 +378,7 @@
         desktop.append(icon);
       }
     }
-    if(page.scene==='cat-video'){
-      renderCatVideo(scene,desktop);
-    }else if(page.scene==='reveal'){
+    if(page.scene==='reveal'){
       desktop.append(btn('↓  Look Below the Screen',()=>perform('reveal'),'reveal action'));
     }else if(page.scene==='menu'){
       const strip=el('div','tool-strip');strip.setAttribute('role',page.action?'group':'list');strip.setAttribute('aria-label','Off-Screen Menu tools');
@@ -406,8 +414,10 @@
       const label=el('span','menu-action-label','Select: Resume Gaze');label.setAttribute('aria-hidden','true');
       strip.append(control,label);desktop.append(strip);
     }
-    scene.append(desktop);
-    if(page.scene==='cat-video')scene.append(scene.catVideoReflow);
+    if(!persistentScene){
+      scene.append(desktop);
+      if(hasCatVideo)scene.append(scene.catVideoReflow);
+    }
     if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
     if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
     if(page.action==='pause')scene.append(btn('Select Pause Gaze',()=>perform('pause'),'reflow-action action'));
@@ -447,7 +457,7 @@
     };
     const suspend=()=>{generation++;video.pause?.();};
     const resume=()=>{
-      if(!eligible())return;
+      if(!eligible()||video.paused===false)return;
       const request=++generation;
       try{
         const result=video.play?.();
@@ -459,7 +469,7 @@
     const toggle=()=>{wanted=!wanted;syncButtons();if(wanted)resume();else suspend();};
     buttons.push(btn('',toggle,'cat-video-toggle'),btn('',toggle,'cat-video-toggle-reflow'));
     caption.append(buttons[0]);win.append(bar,appbar,video,caption);desktop.append(win);
-    scene.catVideoReflow=buttons[1];syncButtons();
+    scene.catVideoWindow=win;scene.catVideoReflow=buttons[1];syncButtons();
     scene.demo={resume,suspend,dispose(){disposed=true;suspend();video.removeAttribute('src');video.removeAttribute('poster');video.load?.();}};
   }
   function renderDashboard(page,refs,perform){
@@ -764,8 +774,12 @@
       if(!page.action&&!view.page.action&&page.scene===view.page.scene&&['menu','dashboard'].includes(page.scene)){
         updateReviewScene(view.scene,page);
       }else if(page!==view.page){
-        view.scene.demo?.dispose();
-        const scene=renderScene(page);view.content.replaceChild(scene,view.scene);view.scene=scene;
+        if(active.catVideo&&view.scene.catVideoWindow){
+          renderScene(page,view.scene);
+        }else{
+          view.scene.demo?.dispose();
+          const scene=renderScene(page);view.content.replaceChild(scene,view.scene);view.scene=scene;
+        }
       }
       view.page=page;view.checkLayout?.();
     }

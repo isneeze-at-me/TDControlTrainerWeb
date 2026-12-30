@@ -360,7 +360,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 @media(forced-colors:active){.paused-gaze-line{forced-color-adjust:none}.pause-flash{forced-color-adjust:none}}
 
 /* Local cat-video example in an independent, illustrative browser window. */
-.cat-video-window{position:absolute;top:4%;left:20%;width:73%;height:86%;display:flex;flex-direction:column;background:#18191b;color:#f6f6f6;border:1px solid #9aafc6;border-radius:.65cqw;overflow:hidden;box-shadow:0 1cqw 3cqw #0008}
+.cat-video-window{position:absolute;top:8%;left:20%;width:73%;height:70%;display:flex;flex-direction:column;background:#18191b;color:#f6f6f6;border:1px solid #9aafc6;border-radius:.65cqw;overflow:hidden;box-shadow:0 1cqw 3cqw #0008}
 .cat-window-title{display:flex;align-items:center;justify-content:space-between;gap:1cqw;background:#edf1f6;color:#182332;padding:.6cqw 1.1cqw;font-size:clamp(9px,1.4cqw,20px);line-height:1.2;font-weight:600;flex:none}
 .cat-window-chrome{font-size:1.5cqw;letter-spacing:.7cqw;white-space:nowrap}
 .cat-video-site{display:flex;align-items:center;gap:.8cqw;padding:.5cqw 1cqw;background:#202124;font-size:clamp(10px,1.7cqw,22px);font-weight:700;line-height:1.1;flex:none}
@@ -374,3 +374,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .scroll-layout .cat-video-toggle-reflow{display:block;width:min(100%,440px);min-height:56px}
 .scroll-layout .cat-video-name,.scroll-layout .cat-video-site{font-size:2.6cqw}
 @media(forced-colors:active){.cat-video-window,.cat-window-title,.cat-video-site,.cat-video-caption,.cat-video-mark{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* Keep the sample player above the wallpaper, and practice controls above the player. */
+.cat-video-window{z-index:0}
+.desktop:has(.cat-video-window) .simulation-cue,.desktop:has(.cat-video-window) .scene-label,.desktop:has(.cat-video-window) .tool-strip,.desktop:has(.cat-video-window) .reveal,.desktop:has(.cat-video-window) .pause-flash{z-index:1}
