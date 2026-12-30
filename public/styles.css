@@ -177,3 +177,6 @@ main.menu-view:has(.chapter-grid){display:flex;flex-direction:column}
 .dashboard-icon .glyph{width:60%;height:60%;object-fit:contain;display:block}
 .dashboard-label{font-weight:650;font-size:clamp(7.574px,1.288cqw,17.42px);white-space:nowrap}
 .dashboard-tool.highlight .dashboard-icon::after{content:"";position:absolute;inset:-.75cqw;border:.58cqw solid #50d9ff;border-radius:50%;box-shadow:0 0 .8cqw #50d9ffcc,0 0 1.8cqw #50d9ff99;pointer-events:none}
+
+/* Warning icon for instructions that can affect access to real TD Control. */
+.lesson-title[data-warning="true"]::before{content:"!";display:inline-flex;align-items:flex-end;justify-content:center;vertical-align:middle;width:1.35em;height:1.2em;margin-right:.4em;padding-bottom:.08em;clip-path:polygon(50% 0,100% 100%,0 100%);background:#ef4444;color:#fff;font-size:1em;font-weight:800;line-height:1;text-align:center}

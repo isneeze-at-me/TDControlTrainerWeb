@@ -69,7 +69,7 @@
       synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
     if (!voice) {announce('Local speech voice unavailable. Written instructions are always available.');return;}
     const version=speechVersion;
-    const pieces=[page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
+    const pieces=[(page.warning?'Warning: ':'')+page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
     const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
     utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
     utterance.onerror=()=>{if(version===speechVersion) announce('Speech unavailable. Continue with the written instructions.');};
@@ -257,6 +257,10 @@
       const panel=el('div','coach-copy-page'+(current?'':' coach-measure'));
       if(!current) panel.setAttribute('aria-hidden','true');
       const title=el(current?'h1':'div','lesson-title',lesson.title);
+      if(lesson.warning){
+        title.setAttribute('data-warning','true');
+        if(current)title.setAttribute('aria-label','Warning: '+lesson.title);
+      }
       if(current){heading=title;heading.tabIndex=-1;}
       panel.append(title,el('p','',lesson.body));
       if(lesson.instruction) panel.append(el('p','instruction',lesson.instruction));
