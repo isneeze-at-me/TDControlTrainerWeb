@@ -83,10 +83,16 @@ try:
         page.reload()
         expect(page.get_by_text('Complete',exact=True)).to_be_visible()
         page.screenshot(path='/tmp/tdtrainer-menu.png',full_page=True)
-        page.get_by_role('button',name='Privacy',exact=True).click()
-        expect(page.get_by_role('dialog')).to_be_visible()
-        page.get_by_role('button',name='Close',exact=True).click()
-        expect(page.get_by_role('dialog')).not_to_be_visible()
+        page.get_by_role('link',name='Privacy',exact=True).click()
+        expect(page.get_by_role('heading',name='Privacy Policy',exact=True)).to_be_visible()
+        expect(page.get_by_role('button',name='Clear saved trainer data')).to_be_visible()
+        page.get_by_role('button',name='Clear saved trainer data').click()
+        expect(page.get_by_role('button',name='Cancel',exact=True)).to_be_focused()
+        page.get_by_role('button',name='Cancel',exact=True).click()
+        expect(page.get_by_role('status')).to_have_text('No saved data was changed.')
+        page.get_by_role('link',name='Return to trainer',exact=True).first.click()
+        expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
+        expect(page.get_by_text('Complete',exact=True)).to_be_visible()
         # Supported landscape and portrait Windows display sizes, plus zoomed desktop.
         for width,height in [(912,520),(1024,600),(1140,575),(1180,600),(1260,690),(1280,720),(1366,768),(1920,1080),(2560,1440),(820,1180),(768,1024),(640,900)]:
             page.set_viewport_size({'width':width,'height':height})
@@ -176,6 +182,19 @@ try:
             page.get_by_role('button',name='Next',exact=True).click()
             expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
             expect(page.locator('.chapter').nth(1)).to_have_attribute('data-complete','true')
+        # Separate browser context: test privacy page at narrow widths and
+        # confirm that clearing removes only the trainer entry.
+        private_page=browser.new_page(viewport={'width':320,'height':640})
+        private_page.goto(url+'/privacy.html')
+        expect(private_page.get_by_role('heading',name='Privacy Policy',exact=True)).to_be_visible()
+        assert private_page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        private_page.evaluate("localStorage.setItem('td-control-trainer-web-v1','fixture');localStorage.setItem('unrelated-key','keep')")
+        private_page.get_by_role('button',name='Clear saved trainer data').click()
+        private_page.get_by_role('button',name='Confirm clear').click()
+        expect(private_page.get_by_role('status')).to_have_text('Saved trainer data cleared from this browser.')
+        assert private_page.evaluate("localStorage.getItem('td-control-trainer-web-v1')===null && localStorage.getItem('unrelated-key')==='keep'")
+        expect(private_page.get_by_role('button',name='Clear saved trainer data')).to_be_focused()
+        private_page.close()
         mobile=browser.new_page(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
         mobile.goto(url)
         expect(mobile.get_by_role('heading',name='Use a Windows computer or tablet')).to_be_visible()
@@ -184,7 +203,7 @@ try:
         assert not failures, failures
         assert not external, external
         browser.close()
-    print('PASS: chapter navigation, gating, highlights, resume, completion, privacy dialog, responsive widths, no page errors and no external requests.')
+    print('PASS: chapter navigation, gating, highlights, resume, completion, privacy page and storage reset, responsive widths, no page errors and no external requests.')
 finally:
     server.shutdown()
 

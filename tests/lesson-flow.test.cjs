@@ -17,7 +17,7 @@ class Element {
   click(){if(!this.disabled)this.listeners.click?.();}
 }
 function boot(storage=new Map(),navigator={},extraChapters=0){
-  const ids=Object.fromEntries(['main','speech','announcement','privacy-dialog','privacy','close-privacy'].map(id=>[id,new Element('div')]));
+  const ids=Object.fromEntries(['main','speech','announcement'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
   const spoken=[];
   const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};

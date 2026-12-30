@@ -87,10 +87,11 @@
   }
   speechButton.addEventListener('click',toggleSpeech);
   updateSpeech();
-  const dialog = document.querySelector('#privacy-dialog');
-  document.querySelector('#privacy').addEventListener('click',()=>{stopSpeech();dialog.showModal();});
-  document.querySelector('#close-privacy').addEventListener('click',()=>dialog.close());
   window.addEventListener('pagehide',stopSpeech);
+  // When the browser restores a trainer page from its back/forward cache,
+  // reload to obtain the current saved state, rather than resurrecting data
+  // that the user may have cleared on the privacy page.
+  window.addEventListener('pageshow',event=>{if(event.persisted)window.location.reload();});
   function showMenu(moveFocus=true) {
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');

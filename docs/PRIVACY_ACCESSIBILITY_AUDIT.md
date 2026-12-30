@@ -1,0 +1,121 @@
+# TD Control Trainer: Privacy, GDPR and Accessibility Audit
+
+**Date:** December 30, 2026  
+**Scope:** TD Control Trainer Web, https://tdtrainer.alsresources.org/; deployed Chapters 1 and 2, chapter menu, navigation, privacy interface, source, local storage and hosting configuration.  
+**Audited baseline:** `main` and `Test` at `6958cf07965b2fea71226f169a7cb3a85fdef175`. The revised notice and privacy reset control are development changes on Test.
+
+This is a technical audit and implementation review, not certification or legal advice. WCAG conformance requires testing all pages, states, supported devices and complete processes; GDPR compliance requires knowing the controller's actual processing and practices.
+
+## 1. Verified observations
+
+- The live website rendered on a Chromium browser at 1363 × 936 CSS pixels. The deployed stylesheet and script URLs matched the baseline. Only the expected local script and stylesheet references were visible; no embedded frames or forms were present.
+- The current site source is a static application: HTML, CSS, locally hosted JavaScript and SVG artwork. There is no application server API, database, account, analytics library, tracker, ad network, request submission, embedded font or cloud speech API.
+- The app uses `localStorage` at `td-control-trainer-web-v1`: boolean speech choice, one checkpoint (chapter/page), and completed chapter identifiers. It reads on load, writes on chapter navigation, completion and speech toggle, and does not transmit those values. No expiration is implemented. Blocking storage is handled without stopping training.
+- The app checks the reported user agent, platform and touch-point count only to show a mobile-device notice. It does not generate device identifiers, record gaze or interact with real TD Control APIs. No microphone, camera or geolocation calls are used.
+- Speech is enabled by default. Only English voices with `localService === true` are selected; no remote-voice fallback or text-to-speech vendor request exists in the code. Actual browser/OS service activity is outside the app's control.
+- Repository Apache configuration requests `nosniff`, `no-referrer`, frame blocking, camera/microphone/geolocation denial and a restrictive CSP with no application network connections. It permits same-origin resources and data-URI images, and inline styles (needed for dynamic progress). The fallback root rewrite rules deny hidden files and map application files to `public/`. These are **source configuration findings**, not proof that all headers are set in production.
+- Live accessibility tree: named chapter cards, real buttons, a page heading, labeled simulation controls and progress indicator were present. In Chapter 2, the first and second simulation actions were exposed as actionable buttons; Next was disabled until the action. After advancing, focus moved to the new heading. Tab then moved to Previous and Next; keyboard Enter advanced the page. Hidden measurement panels were not exposed in the observed tree.
+- The original Privacy dialog opened with focus on Close and returned focus to Privacy when closed. The revised policy is a directly linked, standalone page usable without JavaScript for reading.
+
+## 2. Data processing inventory and gaps
+
+| Data / feature | Destination | Retention / risk |
+|---|---|---|
+| Speech setting, checkpoint, completed chapters | Current browser origin only | No application expiration; may be read by other people sharing that browser profile. Clear through privacy page or browser site-data settings. |
+| IP, request time, requested path, browser identifier, response status, approximate country | Hostinger and applicable hosting/security infrastructure | Hostinger publishes up to 7 days for standard access logs. Account-level configuration, extra security logs, CDN, copies/export and transfer location are not verified. |
+| Browser/device capability check | Browser memory; ordinary UA also accompanies HTTP requests | No separate collection or transmission by the app. |
+| Public trainer instruction text | Browser's reported local speech voice | Not entered by user; no remote voice fallback in code. No guarantee about unrelated OS/background service traffic. |
+| Voluntary privacy email | Project operator and mail provider | Email retention and provider settings must be established; only request handling and applicable obligations should justify keeping it. No form on trainer. |
+| Cookies | No cookies set by trainer source | Live response Set-Cookie headers and cookies scoped to alsresources.org not inspected. Parent-domain cookies may be sent with subdomain requests. CDN or security services may operate independently. |
+| GitHub source and assets | GitHub (development) | No end-user lesson data uploaded by the site. |
+
+Visiting an ALS-related training site can reveal an interest in assistive technology and potentially permit sensitive inferences. Do not infer or record a diagnosis, link traffic to profiles, or use logs for marketing. Minimize technical log access and retention. Hosting technical records may be personal data even when no accounts or analytics exist.
+
+### GDPR / ePrivacy
+
+GDPR territorial applicability depends on establishment, targeting and monitoring under Article 3, not mere technical accessibility from Europe. If applicable, the operator must document lawful bases, Article 13 disclosures, processor arrangements, security, retention, data-subject requests and international transfers. For essential technical hosting/security processing, legitimate interests is a plausible basis subject to documenting necessity and balancing; rights-request handling may be a legal obligation. Confirm with the controller.
+
+Article 5(3) of the ePrivacy Directive and national implementations apply to terminal storage/access, not just cookies. Automatic persistent local-storage progress and speech preference should not be assumed exempt solely because it is local or non-advertising. A stronger approach is a clearly explained opt-in **Remember my progress and speech preference on this device**, with a session-only alternative and ability to withdraw. Do not require tracking consent as a condition of training. No broad advertising-consent banner is necessary for the app's verified features if all storage is appropriately exempt or voluntarily enabled, but confirm the hosting infrastructure. This audit does not change the existing automatic save behavior.
+
+### Revisions in Test
+
+- A directly accessible static privacy page with scope, operator/contact, storage key and contents, retention, hosting information, local voice behavior, device checks, recipients and international transfer uncertainty, rights and security.
+- Built-in clear-local-data action with an explicit confirmation, cancellation, status announcement and blocked-storage fallback, plus back/forward-cache recovery to avoid restoring deleted progress; only removes the trainer key, does not read data until the user confirms, and does not remove unrelated storage or hosting records.
+- The notice does not promise “100% offline,” “zero personal data,” “no cookies anywhere,” or “GDPR compliant.” It explicitly identifies facts that need confirmation.
+- Existing chapter layout, progress mechanism, speech default and learning content are unchanged.
+
+### Controller/hosting checklist before claiming full compliance
+
+1. In Hostinger hPanel, verify the hosting data center, applicable entity/contract, DPA and sub-processors; confirm whether a CDN, WAF, access/error logs or analytics are active and where processing occurs.
+2. Confirm access-log categories, actual retention, any downloads/exports/backups and retention for security records. Restrict access, avoid exports where unnecessary, define deletion rules.
+3. In a clean browser, use developer tools Network and Application to check every request, response headers and cookies; inspect parent-domain cookies and whether any are delivered to the subdomain. Verify HTTPS redirect, CSP, Permissions-Policy, Referrer-Policy, HSTS strategy and denial of non-public files. Avoid asserting production protections based solely on .htaccess.
+4. Confirm the project controller identity and public contact, EU/UK scope, transfer safeguards, legal basis/balancing test, any required representative, email retention and rights response process (generally within a month under GDPR, subject to exceptions). Record a privacy inventory and procedure.
+5. Consider a feature-based opt-in for persistent browser storage, defaulting to session-only when not requested. Preserve existing accessible workflow if the user deliberately opts in.
+6. Keep the privacy notice aligned with features and documented actual practices. Do not add analytics, cloud voices or trackers without reviewing notice and applicable consent requirements.
+
+## 3. Accessibility: WCAG 2.2 A/AA and ADA
+
+DOJ's ADA website guidance covers state/local government and businesses open to the public; the legal applicability of Title III to this specific independent website is fact-dependent. The Title II rule's WCAG 2.1 AA standard is not automatically a private-site legal obligation. WCAG 2.2 AA is the appropriate technical goal, but neither code review nor an automated test proves compliance.
+
+### Strengths observed
+
+- English document language, meaningful title, semantic main, nav, headings; skip link; visible text accompanying instructions and non-visual names for actionable icons.
+- Native button keyboard operation, disabled gating, previous and restart, no time limits or drag-only tasks, clear lesson structure and progress attribute text, visible focus styles.
+- Locally optional audio has a Speak control; all coaching appears in text. No autoplay on initial menu, no flashing or continuous animations in normal training.
+- The main menu and lesson navigation buttons are large at the tested desktop size (lesson nav measured approximately 261 × 54 CSS pixels).
+- At 1363 × 936 the tested Dashboard labels were about 15 CSS pixels with no overflow in measured elements. Dashboard controls are noninteractive review illustrations except the opening action.
+- Warning meaning is also explained in the text. The icon is aria-hidden; no redundant spoken prefix.
+- The new privacy page is semantic, readable without scripting, vertically scrollable and has accessible confirmation controls.
+
+### Prioritized findings / improvements (not automatic conformance assertions)
+
+| Priority | SC | Finding | Recommended fix |
+|---|---|---|---|
+| High | 1.4.3 Contrast (Minimum) | **Confirmed CSS contrast issue**: normal white on primary button hover #187be3 is 4.22:1, below 4.5:1 for typical 15–16px text. Normal #0969cd is 5.37:1. | Darken the hover blue to #116bcb (~5.26:1). New privacy action already uses the darker hover; apply globally upon review. |
+| High | 1.4.4 Resize Text, 1.4.10 Reflow, 1.4.12 Text Spacing, 2.4.11 Focus Not Obscured | Fixed viewport-height lesson shell, size-constrained coach/scene, nowrap simulation labels and hidden longest-page layout create a clipping/overlap risk at 200–400% zoom, text spacing overrides or 320px-wide view. Existing tests do not establish these criteria at all sizes. | Add a narrow/zoomed reading layout with ordinary vertical scroll, auto-height content and no forced clipping. Keep normal Surface Pro layout for ordinary zoom. Test 320 CSS px, 200% and 400% zoom, line/paragraph/letter/word spacing overrides. |
+| High | 1.4.2 Audio Control | Default narration may compete with screen readers; Speak: Off stops it, but navigation places this control last in the lesson. | Keep large eye-gaze controls. Ideally default narration off for new visitors or make the preference explicit prior to starting; provide a clearly labeled near-start stop mechanism or a keyboard shortcut. Do not try to detect screen readers. |
+| High | 2.5.8 Target Size (Minimum) | Action controls inside a proportionally scaled simulator shrink with its width. The circular Dashboard action needs checking on every supported size; small labels and visual targets are difficult for eye-gaze. The minimum is generally 24×24 CSS px with exceptions; larger 44–56px targets are strongly preferred here. | Ensure a sufficiently large non-overlapping hit region or an equivalent labeled action button, with a visible focus outline. Keep review-only icons distinct from action targets. |
+| Medium | 1.4.1 Use of Color, 1.3.1 Info and Relationships | Yellow vs blue communicates selection/review. Instructions, Next gating and accessible labels also convey some of this, but the visual distinction relies heavily on color. | Add non-color cues such as “Select” vs “Review” text or distinct outline shapes; test forced colors/high contrast. |
+| Medium | 4.1.2 Name, Role, Value; 4.1.3 Status Messages | AX tree shows toggles, labels and progress. Hidden chapter measurement nodes are suppressed. Progress is present but may not be announced after heading focus; the no-local-voice live message may remain visible to assistive technology when returning to the menu. | Announce current chapter/page and relevant changes succinctly; clear stale status announcements. Use a stable accessible toggle name, state via aria-pressed, and visible on/off text (verify label-in-name). Test with NVDA and Narrator. |
+| Medium | 2.4.2 Page Titled; 2.4.6 Headings and Labels | Title always “TD Control Trainer” even while viewing different chapters. | Update document title to identify chapter and lesson; retain one clear H1 and use descriptive landmark names. |
+| Medium | 1.4.4 / usability | At narrow viewport, Dashboard labels can approach a 7.6px minimum; contrast alone does not make them readable. | Offer a magnified or textual tool list with larger readable labels (e.g. 14–16px). Review-only diagrams may maintain spatial layout without requiring interaction. |
+| Medium | 2.4.5 Multiple Ways / usability | Privacy currently accessible through chapter menu; the new standalone URL improves access without JS. | Offer accessible privacy/contact from an appropriate consistent help/menu location, preserving the five fixed eye-gaze controls. |
+| Medium | 1.3.4 Orientation / platform availability | No enforced screen orientation, but mobile OS user-agent check blocks training on iOS/Android regardless of input device. The supported platform constraint is deliberate, not itself a proven WCAG failure. | Provide an accessible read-only lesson overview or contact route on unsupported devices, and test portrait Windows. |
+| Low | 1.4.11 Non-text Contrast | Button border #6382a7 against #233a58 is ~2.91:1; border against surrounding #14283f is ~3.76:1. Some boundaries/glow depend on background. | Audit all component states and focus rings against adjacent colors; use higher-contrast borders if needed. |
+| Medium | General assistive technology | Automated checks and Chromium's accessibility tree are not end-to-end screen reader, switch, or eye-gaze tests. | Run NVDA + Chrome/Firefox, Narrator + Edge, keyboard-only, Windows high contrast, low-vision zoom, touch and Surface Pro + PCEye 5/TD Control. Test all pages of both chapters and privacy reset. |
+
+### Contrast sample (WCAG relative luminance computation)
+
+| Foreground / background | Ratio |
+|---|---:|
+| White on normal primary #0969cd | 5.37:1 |
+| White on primary hover #187be3 | **4.22:1** |
+| White on normal buttons #233a58 | 11.55:1 |
+| Instruction text #dcecfb on panel #1b3150 | 10.88:1 |
+| Callout #90d8ff on panel | 8.40:1 |
+| Dashboard label #e9f3ff on brighter gradient endpoint #244c72 | 7.96:1 |
+| Blue ring #50d9ff on same endpoint | 5.40:1 |
+| Yellow ring #ffc94f on #17334f | 8.45:1 |
+| White exclamation on red #ef4444 (decorative warning) | 3.76:1 |
+
+For normal text, WCAG AA generally requires 4.5:1 (large text 3:1); meaningful graphical UI indicators generally require 3:1. These are sampled color pairs, not a full rendered-pixel audit.
+
+### Test limits
+
+The live browser allowed DOM and accessibility tree inspection and keyboard navigation at one viewport, not response-header/cookie inspection or OS speech verification. Local Chromium executable was unavailable in the editing environment, so expanded browser tests are included but not claimed to have been run. The current Node tests cover chapter flow, data clearing, storage-error fallback and static markup. No real NVDA/Narrator/Tobii hardware test was performed.
+
+## References
+
+- GDPR (Articles 3, 5, 6, 12, 13, 15–22, 28, 32 and Chapter V): https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/
+- EDPB territorial scope guidance: https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_3_2018_territorial_scope_after_public_consultation_en_1.pdf
+- ePrivacy amendment Article 5(3): https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=celex%3A32009L0136
+- ICO guidance on storage/access exceptions: https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/
+- ICO consent practices: https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/how-do-we-manage-consent-in-practice/
+- Hostinger access logs: https://www.hostinger.com/support/how-long-hostinger-keeps-website-access-logs/
+- Hostinger DPA: https://www.hostinger.com/legal/dpa
+- Hostinger privacy policy: https://www.hostinger.com/legal/privacy-policy
+- MDN speech localService: https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice/localService
+- W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- W3C Quick Reference: https://www.w3.org/WAI/WCAG22/quickref/
+- DOJ ADA website accessibility guidance: https://www.ada.gov/resources/web-guidance/
+- Parent site's public contact and privacy policy: https://alsresources.org/privacy-policy/
