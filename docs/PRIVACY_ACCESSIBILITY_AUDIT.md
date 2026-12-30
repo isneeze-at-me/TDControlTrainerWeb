@@ -71,7 +71,7 @@ DOJ's ADA website guidance covers state/local government and businesses open to 
 
 | Priority | SC | Finding | Recommended fix |
 |---|---|---|---|
-| High | 1.4.3 Contrast (Minimum) | **Confirmed CSS contrast issue**: normal white on primary button hover #187be3 is 4.22:1, below 4.5:1 for typical 15–16px text. Normal #0969cd is 5.37:1. | Darken the hover blue to #116bcb (~5.26:1). New privacy action already uses the darker hover; apply globally upon review. |
+| High | 1.4.3 Contrast (Minimum) | **Confirmed CSS contrast issue**: normal white on primary button hover #187be3 is 4.22:1, below 4.5:1 for typical 15–16px text. Normal #0969cd is 5.37:1. | Darken the hover blue to #116bcb (~5.26:1). **Resolved on Test:** global primary hover now uses #116bcb, including privacy actions. |
 | High | 1.4.4 Resize Text, 1.4.10 Reflow, 1.4.12 Text Spacing, 2.4.11 Focus Not Obscured | Fixed viewport-height lesson shell, size-constrained coach/scene, nowrap simulation labels and hidden longest-page layout create a clipping/overlap risk at 200–400% zoom, text spacing overrides or 320px-wide view. Existing tests do not establish these criteria at all sizes. | Add a narrow/zoomed reading layout with ordinary vertical scroll, auto-height content and no forced clipping. Keep normal Surface Pro layout for ordinary zoom. Test 320 CSS px, 200% and 400% zoom, line/paragraph/letter/word spacing overrides. |
 | High | 1.4.2 Audio Control | Default narration may compete with screen readers; Speak: Off stops it, but navigation places this control last in the lesson. | Keep large eye-gaze controls. Ideally default narration off for new visitors or make the preference explicit prior to starting; provide a clearly labeled near-start stop mechanism or a keyboard shortcut. Do not try to detect screen readers. |
 | High | 2.5.8 Target Size (Minimum) | Action controls inside a proportionally scaled simulator shrink with its width. The circular Dashboard action needs checking on every supported size; small labels and visual targets are difficult for eye-gaze. The minimum is generally 24×24 CSS px with exceptions; larger 44–56px targets are strongly preferred here. | Ensure a sufficiently large non-overlapping hit region or an equivalent labeled action button, with a visible focus outline. Keep review-only icons distinct from action targets. |
@@ -98,7 +98,7 @@ DOJ's ADA website guidance covers state/local government and businesses open to 
 | Yellow ring #ffc94f on #17334f | 8.45:1 |
 | White exclamation on red #ef4444 (decorative warning) | 3.76:1 |
 
-For normal text, WCAG AA generally requires 4.5:1 (large text 3:1); meaningful graphical UI indicators generally require 3:1. These are sampled color pairs, not a full rendered-pixel audit.
+For normal text, WCAG AA generally requires 4.5:1 (large text 3:1); meaningful graphical UI indicators generally require 3:1. These are sampled color pairs from the audited baseline, not a full rendered-pixel audit. The primary hover was subsequently changed on Test to #116bcb (5.26:1).
 
 ### Test limits
 
