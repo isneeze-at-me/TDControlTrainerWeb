@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Privacy information for TD Control Trainer.">
 <title>Privacy Policy | TD Control Trainer</title>
-<link rel="stylesheet" href="styles.css?v=storage-1">
-<script src="privacy.js?v=2" defer></script>
+<link rel="stylesheet" href="styles.css?v=storage-2">
+<script src="privacy.js?v=3" defer></script>
 </head>
 <body class="privacy-page">
 <a class="skip" href="#main">Skip to content</a>
@@ -32,23 +32,23 @@
   </section>
   <section aria-labelledby="privacy-storage">
     <h2 id="privacy-storage">Your saved trainer data</h2>
-    <p>If you turn on Remember progress on the chapter menu, the trainer uses browser local storage (not a tracking cookie) under the name <code>td-control-trainer-web-v1</code>. It contains only:</p>
+    <p>When Save Progress in the trainer header is on, the trainer uses browser local storage (not a tracking cookie) under the name <code>td-control-trainer-web-v1</code>. It contains only:</p>
     <ul>
       <li>Your Speak On/Off preference.</li>
       <li>The current chapter and page number, when a lesson is in progress.</li>
       <li>Which chapters you have completed.</li>
     </ul>
-    <p>Saving is off by default. Training works without enabling it. While saving is off, progress and speech preference are kept in memory for the current visit and are lost when the page is reloaded or closed. The trainer checks the storage choice (<code>td-control-trainer-storage-choice-v1</code>) on opening; it reads saved progress and updates it only when you have enabled saving. If you choose to enable saving, your voluntary choice is stored on this browser. Older versions may have left saved progress behind; it is not read unless you opt in and is removed when you clear saved data. If you already made progress during this visit, enabling saving keeps that progress instead of restoring older progress.</p>
+    <p>Saving is on by default. You can turn it off at any time using Save Progress in the trainer header. The trainer checks the storage preference (<code>td-control-trainer-storage-choice-v1</code>) on opening and reads and updates saved progress while saving is on. When you turn saving off, saved progress and speech preference are removed and the off setting remains in the browser so saving stays disabled on future visits. While saving is off, progress and speech preference are kept in memory for the current visit and are lost when the page is reloaded or closed. Turning saving back on stores the current session's progress and speech preference.</p>
     <p>When enabled, storage is functional, not advertising or analytics storage. These values do not contain your name, email address, diagnosis, gaze measurements or a tracking identifier. The trainer does not send these values to alsRESOURCES.org, Hostinger or Tobii Dynavox.</p>
     <p>Saved data has no automatic expiration. It remains in that browser profile until you clear it, the browser removes it or site data is reset. On shared devices, another person using the same browser profile may see your progress. If storage is unavailable, lessons still work for the current visit, but progress may not be saved.</p>
-    <p>Turn Remember progress off on the chapter menu to withdraw your choice, remove the saved entries and continue training for this visit. The button below also removes both trainer storage entries from this browser. It does not delete Hostinger logs, data on other devices or data on the parent website. Other open trainer tabs stop saving after the choice is removed, but their current in-memory progress may remain until they are closed or reloaded.</p>
+    <p>Turn Save Progress off in the trainer header to remove saved progress and continue training for this visit. The button below also deletes the saved progress and speech preference and sets saving to off; the off preference is kept so saving does not restart on the next visit. It does not delete Hostinger logs, data on other devices or data on the parent website. Other open trainer tabs stop saving when saving is disabled, but their current in-memory progress may remain until they are closed or reloaded.</p>
     <button type="button" id="privacy-clear" class="privacy-reset" hidden>Clear saved trainer data</button>
     <div id="privacy-confirm" class="privacy-confirm" hidden>
       <p>Turn off saving and clear your saved progress and speech preference? This cannot be undone.</p>
       <div class="privacy-actions"><button type="button" id="privacy-cancel">Cancel</button><button type="button" id="privacy-confirm-clear" class="primary">Confirm clear</button></div>
     </div>
     <p id="privacy-status" role="status" aria-live="polite" class="privacy-status"></p>
-    <p>You can also clear site data for this subdomain through your browser settings, or block browser storage. New progress will be saved only if you turn Remember progress on again.</p>
+    <p>You can also clear site data for this subdomain through your browser settings, or block browser storage. After using the clear button, new progress is saved only if you turn Save Progress on again. Clearing all site data in your browser resets the setting to its default (on).</p>
   </section>
   <section aria-labelledby="privacy-speech">
     <h2 id="privacy-speech">Spoken instructions and eye-gaze access</h2>
@@ -86,3 +86,4 @@
 <footer><span>Independent training resource. Not affiliated with Tobii Dynavox.</span><a class="resource-link footer-resource-link" href="https://alsresources.org/" rel="noreferrer">alsRESOURCES.org</a></footer>
 </body>
 </html>
+

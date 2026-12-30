@@ -26,9 +26,9 @@
   confirmClear.addEventListener('click', () => {
     let message;
     try {
-      localStorage.removeItem(choiceKey);
+      localStorage.setItem(choiceKey,'off');
       localStorage.removeItem(key);
-      message = localStorage.getItem(key) === null && localStorage.getItem(choiceKey) === null
+      message = localStorage.getItem(key) === null && localStorage.getItem(choiceKey) === 'off'
         ? 'Saved trainer data cleared from this browser.'
         : 'Could not confirm that the saved data was cleared. Use your browser’s site-data settings.';
     } catch {
@@ -38,3 +38,4 @@
     status.textContent = message;
   });
 })();
+

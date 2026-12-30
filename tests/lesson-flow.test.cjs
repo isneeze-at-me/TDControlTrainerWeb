@@ -18,7 +18,7 @@ class Element {
 }
 const key='td-control-trainer-web-v1',choiceKey='td-control-trainer-storage-choice-v1';
 function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0){
-  const ids=Object.fromEntries(['main','speech','announcement'].map(id=>[id,new Element('div')]));
+  const ids=Object.fromEntries(['main','speech','save-progress','announcement'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
   const spoken=[];
   const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(){},scrollTo(){}};
@@ -260,25 +260,25 @@ test('Chapter 2 starts with two guided simulation actions before Dashboard revie
 });
 
 
-test('saving is off by default, including on reload; opt-in saves current session and withdrawal clears both keys',()=>{
+test('saving defaults to on and turning it off persists across reloads',()=>{
   const storage=new Map([['unrelated','keep']]);
   let app=boot(storage);
-  assert.equal(app.button('Remember progress: Off').attrs['aria-pressed'],'false');
+  const toggle=()=>app.ids['save-progress'];
+  assert.equal(toggle().textContent,'Save Progress: On');
+  assert.equal(toggle().attrs['aria-pressed'],'true');
   app.ids.speech.click();
   app.chapter().click();
   app.button('↓  Look Below the Screen').click();
   app.button('Menu').click();
-  assert(app.has('In progress'));
-  assert.equal(storage.size,1);
-  app.button('Remember progress: Off').click();
-  assert.equal(app.button('Remember progress: On').attrs['aria-pressed'],'true');
-  assert.equal(storage.get(choiceKey),'on');
   assert.equal(JSON.parse(storage.get(key)).checkpoint.page,1);
   app=boot(storage);
   assert(app.has('In progress'));
   assert.equal(app.ids.speech.textContent,'Speak: Off');
-  app.button('Remember progress: On').click();
-  assert(!storage.has(key));assert(!storage.has(choiceKey));
+  toggle().click();
+  assert.equal(toggle().textContent,'Save Progress: Off');
+  assert.equal(toggle().attrs['aria-pressed'],'false');
+  assert(!storage.has(key));
+  assert.equal(storage.get(choiceKey),'off');
   assert.equal(storage.get('unrelated'),'keep');
   assert(app.has('In progress'));
   app.chapter().click();
@@ -286,22 +286,32 @@ test('saving is off by default, including on reload; opt-in saves current sessio
   app.button('Menu').click();
   assert(!storage.has(key));
   app=boot(storage);
-  assert(!app.has('In progress'));assert.equal(app.ids.speech.textContent,'Speak: On');
+  assert.equal(toggle().textContent,'Save Progress: Off');
+  assert(!app.has('In progress'));
+  assert.equal(app.ids.speech.textContent,'Speak: On');
+  app.chapter().click();
+  app.button('↓  Look Below the Screen').click();
+  app.button('Menu').click();
+  toggle().click();
+  assert.equal(toggle().textContent,'Save Progress: On');
+  assert.equal(storage.get(choiceKey),'on');
+  assert.equal(JSON.parse(storage.get(key)).checkpoint.page,1);
 });
 
-test('legacy saved progress stays unread until explicit opt-in',()=>{
+test('off preference prevents reading old data and privacy reset prevents recreating saved progress',()=>{
   const legacy=JSON.stringify({speak:false,checkpoint:{chapter:1,page:2},completed:[]});
-  const storage=new Map([[key,legacy]]);
+  const storage=new Map([[key,legacy],[choiceKey,'off']]);
   const get=storage.get.bind(storage);
   const reads=[];
   storage.get=k=>{reads.push(k);return get(k)};
   let app=boot(storage);
-  assert(!app.has('In progress'));assert.equal(app.ids.speech.textContent,'Speak: On');
-  assert(!reads.includes(key));assert.equal(storage.size,1);
-  app.button('Remember progress: Off').click();
-  assert(app.has('In progress'));assert.equal(app.ids.speech.textContent,'Speak: Off');
+  assert(!app.has('In progress'));
+  assert(!reads.includes(key));
+  app.ids['save-progress'].click();
   assert.equal(get(choiceKey),'on');
-  storage.delete(choiceKey);storage.delete(key);
+  storage.set(choiceKey,'off');storage.delete(key);
   app.chapter().click();
-  assert(!storage.has(key));assert(!storage.has(choiceKey));
+  assert(!storage.has(key));
+  assert.equal(get(choiceKey),'off');
+  assert.equal(app.ids['save-progress'].textContent,'Save Progress: Off');
 });

@@ -7,7 +7,7 @@ Independent, guided-only training for people learning TD Control. Proposed URL: 
 - Nine-page Off-Screen Menu and fourteen-page Dashboard chapters, adapted from the Windows trainer.
 - Guided progression, Previous, Menu and resume; completed chapters can be replayed.
 - Optional spoken instructions using local browser voices only, and visible text if speech is unavailable.
-- Optional, explicitly enabled on-device progress and speech-preference storage; no analytics, account, external assets or backend.
+- On-device progress and speech-preference storage (on by default, with an off switch); no analytics, account, external assets or backend.
 - Independent, labeled visual training diagrams using the existing desktop trainer icon artwork; no real TD Control control APIs.
 
 Chapters 3 through 11 are listed as Coming soon, not playable. Native Tobii gaze tracking and Windows voice parity are not implemented. Real TD Control can be used to click the browser controls; physical-device validation remains required. Browser speech availability depends on the platform and browser.
@@ -24,4 +24,5 @@ Create `tdtrainer.alsresources.org` as an independent PHP/HTML website on Hostin
 
 ## Development
 Keep this project separate from the desktop repository. Use a Test branch for future development and merge to main after review. Migrate each chapter in sequence, keeping source lesson instructions and original illustrative visuals, and verify each exercise with real TD Control.
+
 

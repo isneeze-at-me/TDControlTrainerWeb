@@ -7,11 +7,11 @@
   const choiceKey = 'td-control-trainer-storage-choice-v1';
   const main = document.querySelector('#main');
   const speechButton = document.querySelector('#speech');
+  const rememberButton = document.querySelector('#save-progress');
   const status = document.querySelector('#announcement');
   const synth = window.speechSynthesis;
   const defaults = () => ({speak:true, checkpoint:null, completed:[]});
-  let saved = defaults(), remember = false, sessionChanged = false;
-  let rememberButton = null;
+  let saved = defaults(), remember = false;
   function readSaved() {
     const data = defaults();
     try {
@@ -26,7 +26,7 @@
     return data;
   }
   try {
-    remember = localStorage.getItem(choiceKey) === 'on';
+    remember = localStorage.getItem(choiceKey) !== 'off';
     if (remember) saved = readSaved();
   } catch { /* Storage may be blocked. Training still works. */ }
   const chaptersPerPage=8;
@@ -35,15 +35,14 @@
   let active = null, index = 0, speechVersion = 0, lessonSpeechButton = null;
   function updateRemember() {
     if (!rememberButton) return;
-    rememberButton.textContent='Remember progress: '+(remember?'On':'Off');
+    rememberButton.textContent='Save Progress: '+(remember?'On':'Off');
     rememberButton.setAttribute('aria-pressed',String(remember));
   }
   function save() {
-    sessionChanged = true;
     if (!remember) return;
     try {
       // A privacy reset or withdrawal in another tab must not recreate data.
-      if (localStorage.getItem(choiceKey) !== 'on') {
+      if (localStorage.getItem(choiceKey) === 'off') {
         remember=false;updateRemember();return;
       }
       localStorage.setItem(key, JSON.stringify(saved));
@@ -57,34 +56,31 @@
     if (remember) {
       remember=false;
       try {
-        localStorage.removeItem(choiceKey);
+        localStorage.setItem(choiceKey,'off');
         localStorage.removeItem(key);
-        if (localStorage.getItem(choiceKey)!==null || localStorage.getItem(key)!==null) throw new Error('Storage not cleared');
+        if (localStorage.getItem(choiceKey)!=='off' || localStorage.getItem(key)!==null) throw new Error('Storage not cleared');
         message='Saving is off. Saved data was removed. Progress is kept only for this visit.';
       } catch {
         message='Saving is off for this visit, but stored data could not be confirmed cleared. Use your browser’s site-data settings.';
       }
     } else {
-      // Only read legacy progress after an explicit opt-in, and never replace
-      // progress the learner has already made during this visit.
-      const next = sessionChanged ? saved : readSaved();
+      // Keep current in-memory progress when re-enabling saving.
       try {
-        localStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(key, JSON.stringify(saved));
         localStorage.setItem(choiceKey, 'on');
-        remember=true;saved=next;
-        if(!sessionChanged)menuPage=checkpointMenuPage();
-        updateSpeech();
+        remember=true;
         message='Saving is on. Progress and your speech preference will be remembered on this device.';
       } catch {
-        try {localStorage.removeItem(choiceKey);localStorage.removeItem(key);} catch {}
+        try {localStorage.setItem(choiceKey,'off');localStorage.removeItem(key);} catch {}
         remember=false;
         message='Browser storage could not be enabled. Training still works for this visit.';
       }
     }
-    showMenu(false);
-    rememberButton.focus({preventScroll:true});
+    updateRemember();
     announce(message);
   }
+  rememberButton.addEventListener('click',toggleRemember);
+  updateRemember();
   window.addEventListener('storage', event=>{
     if ((event.key===choiceKey && event.newValue!=='on') || event.key===null) {
       remember=false;updateRemember();
@@ -163,14 +159,7 @@
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');
     const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
-    const rememberSetting=el('div','remember-setting');
-    const rememberDescription=el('p','','Optional: Save progress and your speech preference on this device. Off keeps them for this visit only.');
-    rememberDescription.setAttribute('id','remember-description');
-    rememberButton=btn('',toggleRemember);
-    rememberButton.setAttribute('aria-describedby','remember-description');
-    updateRemember();
-    rememberSetting.append(rememberButton,rememberDescription);
-    header.append(heading,rememberSetting);
+    header.append(heading);
     main.append(header);
     const grid=el('div','chapter-grid');
     grid.setAttribute('id','chapter-grid');
@@ -361,6 +350,7 @@
     (device?.platform==='MacIntel' && device.maxTouchPoints>1);
   if(mobileOS){
     speechButton.hidden=true;
+    rememberButton.hidden=true;
     main.className='menu-view';
     const notice=el('section','done');
     notice.append(el('h1','','Use a Windows computer or tablet'),
@@ -368,4 +358,5 @@
     main.replaceChildren(notice);
   }else showMenu(false);
 })();
+
 

@@ -19,10 +19,14 @@ try:
         page.on('request',lambda req:external.append(req.url) if not req.url.startswith(url) else None)
         page.goto(url)
         expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
-        expect(page.get_by_role('button',name='Remember progress: Off')).to_be_visible()
+        expect(page.get_by_role('button',name='Save Progress: On')).to_be_visible()
         assert page.evaluate('localStorage.length===0')
-        page.get_by_role('button',name='Remember progress: Off').click()
-        expect(page.get_by_role('button',name='Remember progress: On')).to_be_visible()
+        assert page.locator('#speech').bounding_box()['x'] < page.locator('#save-progress').bounding_box()['x']
+        page.get_by_role('button',name='Save Progress: On').click()
+        page.reload()
+        expect(page.get_by_role('button',name='Save Progress: Off')).to_be_visible()
+        page.get_by_role('button',name='Save Progress: Off').click()
+        expect(page.get_by_role('button',name='Save Progress: On')).to_be_visible()
         expect(page.locator('.chapter')).to_have_count(8)
         expect(page.locator('.chapter-icon')).to_have_count(8)
         for image in page.locator('.chapter-icon').all():
@@ -196,7 +200,7 @@ try:
         private_page.get_by_role('button',name='Clear saved trainer data').click()
         private_page.get_by_role('button',name='Confirm clear').click()
         expect(private_page.get_by_role('status')).to_have_text('Saved trainer data cleared from this browser.')
-        assert private_page.evaluate("localStorage.getItem('td-control-trainer-web-v1')===null && localStorage.getItem('td-control-trainer-storage-choice-v1')===null && localStorage.getItem('unrelated-key')==='keep'")
+        assert private_page.evaluate("localStorage.getItem('td-control-trainer-web-v1')===null && localStorage.getItem('td-control-trainer-storage-choice-v1')==='off' && localStorage.getItem('unrelated-key')==='keep'")
         expect(private_page.get_by_role('button',name='Clear saved trainer data')).to_be_focused()
         private_page.close()
         mobile=browser.new_page(viewport={'width':390,'height':844},user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
@@ -210,4 +214,5 @@ try:
     print('PASS: chapter navigation, gating, highlights, resume, completion, privacy page and storage reset, responsive widths, no page errors and no external requests.')
 finally:
     server.shutdown()
+
 

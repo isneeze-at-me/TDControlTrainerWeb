@@ -69,7 +69,7 @@ main.lesson-view{flex:1 1 0%;min-height:0;padding:clamp(6px,1.1dvh,12px)}
 /* Compact chapter selection on short landscape screens as well. */
 @media(min-width:900px) and (max-height:760px) and (orientation:landscape){
   body:not(:has(.lesson-view)) .topbar{padding:8px 18px}
-  body:not(:has(.lesson-view)) .speech,body:not(:has(.lesson-view)) .header-resource-link{min-height:48px;padding:8px 14px}
+  body:not(:has(.lesson-view)) .speech,body:not(:has(.lesson-view)) .save-progress,body:not(:has(.lesson-view)) .header-resource-link{min-height:48px;padding:8px 14px}
   main.menu-view:has(.chapter-grid){padding:12px 18px}
   .menu-heading{margin-bottom:12px}
   .menu-heading h1{font-size:1.65rem}
@@ -204,8 +204,7 @@ main.menu-view:has(.chapter-grid){display:flex;flex-direction:column}
 .privacy-page .footer-resource-link{white-space:normal}
 @media(max-width:420px){.privacy-view{padding:12px}.privacy-view section{padding:12px}.privacy-actions button{width:100%}}
 
-/* Optional, device-local progress saving. */
-.remember-setting{flex:0 1 320px;min-width:0;max-width:100%}
-.remember-setting button{width:100%;min-height:48px;white-space:normal;line-height:1.25;padding:8px 12px}
-.menu-heading .remember-setting p{font-size:.85rem;line-height:1.35;margin-top:6px}
-@media(max-width:760px){.remember-setting{flex-basis:100%;width:100%}}
+
+/* Header storage toggle, aligned with Speak. */
+.save-progress{min-width:190px}
+@media(max-width:950px){.topbar,.header-links{flex-wrap:wrap}.header-links{flex-shrink:1;max-width:100%}}
