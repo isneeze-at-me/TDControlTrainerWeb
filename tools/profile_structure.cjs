@@ -42,7 +42,7 @@ const document={querySelector:s=>ids[s.slice(1)],createElement:t=>{metrics.eleme
 const storage=new Map();
 const window={navigator:{},innerHeight:900,matchMedia:()=>({matches:false}),ResizeObserver:MockObserver,
   addEventListener(){windowListeners++;},scrollTo(){},speechSynthesis:{
-    cancel(){metrics.speechCancels++;},getVoices(){metrics.voiceLists++;return [{lang:'en-US',localService:true}];},speak(){metrics.speechStarts++;}
+    onvoiceschanged:null,addEventListener(){},cancel(){metrics.speechCancels++;},getVoices(){metrics.voiceLists++;return [{lang:'en-US',localService:true}];},speak(){metrics.speechStarts++;}
   }};
 const ctx=vm.createContext({window,document,localStorage:{
   getItem(k){metrics.storageReads++;return storage.get(k)??null;},setItem(k,v){metrics.storageWrites++;storage.set(k,v);},removeItem(k){storage.delete(k);}

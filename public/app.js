@@ -127,26 +127,73 @@
   };
   const voiceMessage='Local speech voice unavailable. Written instructions are always available.';
   const speechError='Speech unavailable. Continue with the written instructions.';
+  let cachedVoice=null, pendingNarration=null, voiceEvents=false, canCacheVoice=false;
+  const isLocalEnglish=voice=>voice?.localService===true&&/^en(?:[-_]|$)/i.test(voice.lang||'');
+  function selectLocalVoice(){
+    // Only reuse a voice when this browser can notify us of list changes.
+    // Otherwise recheck once per user-requested narration.
+    if(canCacheVoice&&isLocalEnglish(cachedVoice))return cachedVoice;
+    const voices=Array.from(synth.getVoices()||[]);
+    cachedVoice=voices.find(v=>isLocalEnglish(v)&&/^en[-_]US$/i.test(v.lang))||
+      voices.find(isLocalEnglish)||null;
+    return cachedVoice;
+  }
   function stopSpeech(){
     speechVersion++;
+    pendingNarration=null;
     try {synth?.cancel();} catch { /* Written instructions remain available. */ }
   }
-  function narrate(page) {
-    stopSpeech();
-    if (!saved.speak || !page) return;
-    if (!synth) {announce(voiceMessage);return;}
+  function speakCurrent(page,version){
+    // A delayed voice list must never read an old page or speak after Menu,
+    // Escape, Speak Off or pagehide.
+    if(version!==speechVersion||!saved.speak||active?.pages[index]!==page)return;
+    if(!synth||typeof synth.getVoices!=='function'){
+      announce(voiceMessage);return;
+    }
     try {
-      const voice = synth.getVoices().find(v=>v.localService && /^en[-_]US$/i.test(v.lang)) ||
-        synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
-      if (!voice) {announce(voiceMessage);return;}
-      const version=speechVersion;
+      const voice=selectLocalVoice();
+      if(!isLocalEnglish(voice)){
+        pendingNarration=voiceEvents?{page,version}:null;
+        announce(voiceMessage);return;
+      }
+      pendingNarration=null;
+      if(status.textContent===voiceMessage||status.textContent===speechError)announce('');
       const pieces=[page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
       const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
+      // Never submit an utterance without an explicitly selected local voice.
       utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
-      utterance.onerror=()=>{if(version===speechVersion) announce(speechError);};
+      utterance.onerror=()=>{
+        if(version===speechVersion){cachedVoice=null;announce(speechError);}
+      };
       synth.speak(utterance);
-    } catch {announce(speechError);}
+    }catch{
+      cachedVoice=null;pendingNarration=null;announce(speechError);
+    }
   }
+  function narrate(page){
+    stopSpeech();
+    if(saved.speak&&page)speakCurrent(page,speechVersion);
+  }
+  function voicesChanged(){
+    cachedVoice=null;canCacheVoice=true;
+    // No polling or automatic repeat of an already spoken instruction.
+    const pending=pendingNarration;
+    if(pending)speakCurrent(pending.page,pending.version);
+  }
+  // Some engines populate their list asynchronously; subscribe once. Where
+  // list-change events are unsupported, each new lesson retries discovery.
+  try{
+    if(typeof synth?.addEventListener==='function'){
+      synth.addEventListener('voiceschanged',voicesChanged);
+      voiceEvents=true;
+      // An EventTarget alone does not establish list-change support. Cache
+      // only when the event property is exposed or an event actually arrives.
+      canCacheVoice='onvoiceschanged' in synth;
+    }else if(synth&&'onvoiceschanged' in synth&&synth.onvoiceschanged==null){
+      synth.onvoiceschanged=voicesChanged;
+      voiceEvents=true;canCacheVoice=true;
+    }
+  }catch{ /* Event subscription is optional. */ }
   function updateSpeech() {
     for(const button of [speechButton,lessonSpeechButton].filter(Boolean)){
       button.textContent='Speak: '+(saved.speak?'On':'Off');

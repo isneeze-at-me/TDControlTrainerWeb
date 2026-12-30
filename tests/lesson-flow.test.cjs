@@ -20,11 +20,14 @@ class Element {
   click(){if(!this.disabled)this.listeners.click?.();}
 }
 const key='td-control-trainer-web-v1',choiceKey='td-control-trainer-storage-choice-v1';
-function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,layoutMode=null,voices=[{lang:'en-US',localService:true}]){
+function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,layoutMode=null,voices=[{lang:'en-US',localService:true}],speechOptions={}){
   const ids=Object.fromEntries(['main','speech','save-progress','announcement'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
-  const spoken=[],events={},cancelled=[];
-  const window={navigator,speechSynthesis:{cancel(){cancelled.push(true)},getVoices:()=>voices,speak:u=>spoken.push(u.text)},addEventListener(name,fn){events[name]=fn},scrollTo(){}};
+  const spoken=[],events={},cancelled=[],utterances=[],voiceListeners={};
+  let voiceReads=0;
+  const synthesis={cancel(){cancelled.push(true)},getVoices(){voiceReads++;if(speechOptions.throwVoices)throw new Error('unavailable');return voices;},speak(u){utterances.push(u);spoken.push(u.text);}};
+  if(!speechOptions.noEvents){synthesis.addEventListener=(name,fn)=>{voiceListeners[name]=fn};synthesis.onvoiceschanged=null;}
+  const window={navigator,speechSynthesis:speechOptions.noSynthesis?undefined:synthesis,addEventListener(name,fn){events[name]=fn},scrollTo(){}};
   if(layoutMode){
     window.matchMedia=()=>({get matches(){return layoutMode.narrow}});
     window.innerHeight=800;
@@ -36,7 +39,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
   for(let i=0;i<extraChapters;i++)window.TRAINER_CHAPTERS.push({id:12+i,title:'Test Chapter '+(12+i),summary:'Pagination fixture',pages:[{title:'Test',body:'Test',scene:'practice'}]});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','app.js'),'utf8'),context);
   const nodes=()=>ids.main.all();
-  return {document,ids,spoken,cancelled,storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
+  return {document,ids,spoken,cancelled,utterances,voiceReads:()=>voiceReads,setVoices(list,emit=true){voices=list;if(emit)voiceListeners.voiceschanged?.();},storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
 }
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
@@ -500,4 +503,93 @@ test('dashboard preserves ten icon nodes through forward/backward review and cle
   assert.equal(app.progress(),'Page 2 of 14');
   action.click();
   assert.equal(app.progress(),'Page 2 of 14');
+});
+
+
+test('delayed local English voices narrate only the latest pending page and cache selection',()=>{
+  const app=boot(new Map(),{},0,null,[]);
+  app.chapter().click();
+  assert.equal(app.spoken.length,0);
+  assert.match(app.ids.announcement.textContent,/Local speech voice unavailable/);
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.progress(),'Page 2 of 9');
+  const remote={lang:'en-US',localService:false},british={lang:'en-GB',localService:true},american={lang:'en-US',localService:true};
+  app.setVoices([remote,british,american]);
+  assert.equal(app.spoken.length,1);
+  assert.match(app.spoken[0],/^Off-Screen Menu overview\./);
+  assert.equal(app.utterances[0].voice,american);
+  assert.equal(app.ids.announcement.textContent,'');
+  const reads=app.voiceReads();
+  app.button('Next').click();
+  assert.equal(app.voiceReads(),reads);
+  assert.equal(app.utterances.at(-1).voice,american);
+  const count=app.spoken.length;
+  app.setVoices([remote,british]);
+  assert.equal(app.spoken.length,count);
+  app.button('Next').click();
+  assert.equal(app.utterances.at(-1).voice,british);
+  assert.equal(app.voiceReads(),reads+1);
+});
+
+test('pending speech is canceled by Off, Escape, Menu, and pagehide',()=>{
+  const local={lang:'en-US',localService:true};
+  for(const stop of ['off','escape','menu','pagehide']){
+    const app=boot(new Map(),{},0,null,[]);
+    app.chapter().click();
+    if(stop==='off')app.button('Speak: On').click();
+    if(stop==='escape')app.events.keydown({key:'Escape',preventDefault(){}});
+    if(stop==='menu')app.button('Menu').click();
+    if(stop==='pagehide')app.events.pagehide();
+    app.setVoices([local]);
+    assert.equal(app.spoken.length,0,stop);
+  }
+});
+
+test('voice changes do not retry remote, non-English or non-boolean-local voices',()=>{
+  const app=boot(new Map(),{},0,null,[]);
+  app.chapter().click();
+  app.setVoices([{lang:'en-US',localService:false},{lang:'es-ES',localService:true},{lang:'en-US',localService:'true'}]);
+  assert.equal(app.spoken.length,0);
+  const eligible={lang:'en',localService:true};
+  app.setVoices([eligible]);
+  assert.equal(app.spoken.length,1);
+  app.setVoices([eligible]);
+  assert.equal(app.spoken.length,1);
+});
+
+test('voice errors invalidate cache, stale errors are ignored, and written lessons still work',()=>{
+  const app=boot();
+  app.chapter().click();
+  const old=app.utterances.at(-1);
+  app.button('↓  Look Below the Screen').click();
+  const current=app.utterances.at(-1);
+  old.onerror();
+  assert.equal(app.ids.announcement.textContent,'');
+  current.onerror();
+  assert.match(app.ids.announcement.textContent,/Speech unavailable/);
+  const reads=app.voiceReads();
+  app.button('Next').click();
+  assert.equal(app.voiceReads(),reads+1);
+  assert(app.spoken.at(-1).startsWith('Help.'));
+});
+
+test('engines without voice-list events retry per lesson; unavailable API fails safely',()=>{
+  const voice={lang:'en-CA',localService:true};
+  const app=boot(new Map(),{},0,null,[],{noEvents:true});
+  app.chapter().click();
+  assert.equal(app.spoken.length,0);
+  app.setVoices([voice]);
+  assert.equal(app.spoken.length,0);
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.utterances.at(-1).voice,voice);
+  app.button('Next').click();
+  assert.equal(app.voiceReads(),3);
+  const absent=boot(new Map(),{},0,null,[],{noSynthesis:true});
+  absent.chapter().click();
+  assert.match(absent.ids.announcement.textContent,/Local speech voice unavailable/);
+  absent.button('↓  Look Below the Screen').click();
+  assert.equal(absent.progress(),'Page 2 of 9');
+  const broken=boot(new Map(),{},0,null,[],{throwVoices:true});
+  broken.chapter().click();
+  assert.match(broken.ids.announcement.textContent,/Speech unavailable/);
 });
