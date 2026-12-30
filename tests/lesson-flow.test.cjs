@@ -9,7 +9,7 @@ class Element {
   replaceChildren(...nodes){this.children=nodes;}
   addEventListener(event,handler){this.listeners[event]=handler;}
   setAttribute(k,v){this.attrs[k]=v;}
-  focus(){}
+  focus(){this.focused=true;}
   showModal(){this.open=true;}
   close(){this.open=false;}
   querySelector(sel){return this.all().find(e=>sel.split(',').includes(e.tag));}
@@ -17,11 +17,11 @@ class Element {
   click(){if(!this.disabled)this.listeners.click?.();}
 }
 const key='td-control-trainer-web-v1',choiceKey='td-control-trainer-storage-choice-v1';
-function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,layoutMode=null){
+function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,layoutMode=null,voices=[{lang:'en-US',localService:true}]){
   const ids=Object.fromEntries(['main','speech','save-progress','announcement'].map(id=>[id,new Element('div')]));
   const document={querySelector:s=>ids[s.slice(1)],createElement:t=>new Element(t)};
-  const spoken=[],events={};
-  const window={navigator,speechSynthesis:{cancel(){},getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>spoken.push(u.text)},addEventListener(name,fn){events[name]=fn},scrollTo(){}};
+  const spoken=[],events={},cancelled=[];
+  const window={navigator,speechSynthesis:{cancel(){cancelled.push(true)},getVoices:()=>voices,speak:u=>spoken.push(u.text)},addEventListener(name,fn){events[name]=fn},scrollTo(){}};
   if(layoutMode){
     window.matchMedia=()=>({get matches(){return layoutMode.narrow}});
     window.innerHeight=800;
@@ -33,7 +33,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
   for(let i=0;i<extraChapters;i++)window.TRAINER_CHAPTERS.push({id:12+i,title:'Test Chapter '+(12+i),summary:'Pagination fixture',pages:[{title:'Test',body:'Test',scene:'practice'}]});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','app.js'),'utf8'),context);
   const nodes=()=>ids.main.all();
-  return {ids,spoken,storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
+  return {document,ids,spoken,cancelled,storage,nodes,events,button:label=>nodes().find(e=>e.tag==='button'&&e.textContent===label),chapter:()=>nodes().find(e=>e.className==='chapter'&&!e.disabled),has:text=>nodes().some(e=>e.textContent===text),progress:()=>nodes().find(e=>e.className==='progress')?.attrs['aria-valuetext'],highlight:()=>nodes().filter(e=>e.className==='tool highlight')};
 }
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
@@ -342,4 +342,55 @@ test('overflow triggers scrolling even on a wide viewport',()=>{
   const app=boot(new Map(),{},0,{narrow:false,overflow:true});
   app.chapter().click();
   assert.equal(app.ids.main.className,'lesson-view scroll-layout');
+});
+
+
+test('screen reader context, stable names, and lesson titles follow navigation',()=>{
+  const app=boot();
+  assert.equal(app.document.title,'TD Control Trainer');
+  assert.equal(app.ids.speech.attrs['aria-label'],'Speak');
+  assert.equal(app.ids['save-progress'].attrs['aria-label'],'Save Progress');
+  app.chapter().click();
+  const byId=id=>app.nodes().find(e=>e.attrs.id===id);
+  assert.equal(byId('lesson-position').textContent,'Chapter 1: Off-Screen Menu. Page 1 of 9.');
+  assert.equal(byId('lesson-title').attrs['aria-describedby'],'lesson-position lesson-action-instruction');
+  assert.equal(app.button('Next').attrs['aria-describedby'],'lesson-action-instruction');
+  assert(byId('lesson-title').focused);
+  assert.equal(app.document.title,'Find the Off-Screen Menu | Chapter 1: Off-Screen Menu | TD Control Trainer');
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(byId('lesson-position').textContent,'Chapter 1: Off-Screen Menu. Page 2 of 9.');
+  assert.equal(byId('lesson-title').attrs['aria-describedby'],'lesson-position');
+  app.button('Menu').click();
+  assert.equal(app.document.title,'TD Control Trainer');
+  assert(app.nodes().find(e=>e.tag==='h1').focused);
+});
+
+test('Escape stops narration, saves off preference, respects modified shortcuts and keeps lesson focus',()=>{
+  const app=boot();
+  app.chapter().click();
+  const before=app.cancelled.length, spoken=app.spoken.length;
+  let prevented=false;
+  app.events.keydown({key:'Escape',ctrlKey:true,preventDefault(){prevented=true}});
+  assert(!prevented);assert.equal(app.ids.speech.attrs['aria-pressed'],'true');
+  app.events.keydown({key:'Escape',preventDefault(){prevented=true}});
+  assert(prevented);assert(app.cancelled.length>before);
+  assert.equal(app.ids.speech.attrs['aria-pressed'],'false');
+  assert.equal(app.button('Speak: Off').attrs['aria-label'],'Speak');
+  assert.equal(app.ids.announcement.textContent,'Lesson narration off.');
+  assert.equal(JSON.parse(app.storage.get(key)).speak,false);
+  assert.equal(app.progress(),'Page 1 of 9');
+  app.button('↓  Look Below the Screen').click();
+  assert.equal(app.spoken.length,spoken);
+  assert.equal(app.ids.announcement.textContent,'');
+  app.button('Menu').click();
+  assert.equal(boot(app.storage).ids.speech.textContent,'Speak: Off');
+});
+
+test('missing local voice status clears on menu and does not use remote voice',()=>{
+  const app=boot(new Map(),{},0,null,[{lang:'en-US',localService:false}]);
+  app.chapter().click();
+  assert.match(app.ids.announcement.textContent,/Local speech voice unavailable/);
+  assert.equal(app.spoken.length,0);
+  app.button('Menu').click();
+  assert.equal(app.ids.announcement.textContent,'');
 });

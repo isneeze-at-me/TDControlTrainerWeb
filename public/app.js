@@ -37,6 +37,7 @@
     if (!rememberButton) return;
     rememberButton.textContent='Save Progress: '+(remember?'On':'Off');
     rememberButton.setAttribute('aria-pressed',String(remember));
+    rememberButton.setAttribute('aria-label','Save Progress');
   }
   function save() {
     if (!remember) return;
@@ -122,32 +123,56 @@
   const announce = message => {status.textContent = message;};
   const focusHeading = () => {
     const heading=main.querySelector('h1,h2');
-    if (heading) {heading.tabIndex=-1;heading.focus({preventScroll:true});}
+    if (heading) {window.scrollTo(0,0);heading.tabIndex=-1;heading.focus();}
   };
-  function stopSpeech(){speechVersion++; if(synth) synth.cancel();}
+  const voiceMessage='Local speech voice unavailable. Written instructions are always available.';
+  const speechError='Speech unavailable. Continue with the written instructions.';
+  function stopSpeech(){
+    speechVersion++;
+    try {synth?.cancel();} catch { /* Written instructions remain available. */ }
+  }
   function narrate(page) {
     stopSpeech();
-    if (!saved.speak || !synth || !page) return;
-    const voice = synth.getVoices().find(v=>v.localService && /^en[-_]US$/i.test(v.lang)) ||
-      synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
-    if (!voice) {announce('Local speech voice unavailable. Written instructions are always available.');return;}
-    const version=speechVersion;
-    const pieces=[page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
-    const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
-    utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
-    utterance.onerror=()=>{if(version===speechVersion) announce('Speech unavailable. Continue with the written instructions.');};
-    synth.speak(utterance);
+    if (!saved.speak || !page) return;
+    if (!synth) {announce(voiceMessage);return;}
+    try {
+      const voice = synth.getVoices().find(v=>v.localService && /^en[-_]US$/i.test(v.lang)) ||
+        synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
+      if (!voice) {announce(voiceMessage);return;}
+      const version=speechVersion;
+      const pieces=[page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
+      const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
+      utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
+      utterance.onerror=()=>{if(version===speechVersion) announce(speechError);};
+      synth.speak(utterance);
+    } catch {announce(speechError);}
   }
   function updateSpeech() {
     for(const button of [speechButton,lessonSpeechButton].filter(Boolean)){
       button.textContent='Speak: '+(saved.speak?'On':'Off');
+      button.setAttribute('aria-label','Speak');
       button.setAttribute('aria-pressed',String(saved.speak));
+      button.setAttribute('aria-describedby','speech-help');
+      if(button===lessonSpeechButton)button.setAttribute('aria-keyshortcuts','Escape');
+      button.setAttribute('title',saved.speak?(button===lessonSpeechButton?'Turn narration off (Escape)':'Turn lesson narration off'):'Turn narration on');
     }
   }
   function toggleSpeech(){
-    saved.speak=!saved.speak;save();updateSpeech();
-    if(saved.speak && active) narrate(active.pages[index]);else stopSpeech();
+    if(status.textContent===voiceMessage||status.textContent===speechError)announce('');
+    saved.speak=!saved.speak;
+    // Stop narration before writing preferences or updating the interface.
+    if(!saved.speak)stopSpeech();
+    save();updateSpeech();
+    if(saved.speak && active) narrate(active.pages[index]);
   }
+  window.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||!active||!saved.speak||event.defaultPrevented||event.isComposing||
+       event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;
+    event.preventDefault();
+    announce('');toggleSpeech();
+    const storageMessage=status.textContent;
+    announce('Lesson narration off.'+(storageMessage?' '+storageMessage:''));
+  });
   speechButton.addEventListener('click',toggleSpeech);
   updateSpeech();
   window.addEventListener('pagehide',stopSpeech);
@@ -160,6 +185,7 @@
   function stopLessonLayout(){lessonLayoutObserver?.disconnect();lessonLayoutObserver=null;resizeLesson=null;}
   function showMenu(moveFocus=true) {
     stopLessonLayout();
+    announce('');document.title='TD Control Trainer';
     stopSpeech(); active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
     const header=el('div','menu-heading');
     const heading=el('div');heading.append(el('h1','','Choose a chapter'),el('p','','This trainer uses simulated controls. Your real TD Control settings are not changed.'));
@@ -340,21 +366,25 @@
   }
   function renderLesson() {
     stopLessonLayout();
+    announce('');
     const page=active.pages[index];
+    document.title=page.title+' | Chapter '+active.id+': '+active.title+' | TD Control Trainer';
     saved.checkpoint={chapter:active.id,page:index}; save();
     main.className='lesson-view';main.replaceChildren();
     const layout=el('div','lesson-grid');
     const controls=el('aside','lesson-controls');
     const nav=el('nav','navigation');nav.setAttribute('aria-label','Lesson navigation');
     lessonSpeechButton=btn('',toggleSpeech,'lesson-speech');
+    const nextButton=btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action);
+    if(page.action)nextButton.setAttribute('aria-describedby','lesson-action-instruction');
     nav.append(btn('Previous',previous,'',index===0),
-      btn('Next',()=>advance('next'),'primary'+(page.action?'':' action'),!!page.action),
+      nextButton,
       btn('Restart Lesson',()=>start(active,0)),
       btn('Menu',()=>showMenu()),
       lessonSpeechButton);
     controls.append(nav);updateSpeech();
     const content=el('div','lesson-content');
-    const coach=el('section','coach');
+    const coach=el('section','coach');coach.setAttribute('aria-labelledby','lesson-title');
     const progress=el('div','progress');progress.setAttribute('role','progressbar');
     progress.setAttribute('aria-label','Chapter progress');
     progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(active.pages.length));progress.setAttribute('aria-valuenow',String(index+1));
@@ -377,29 +407,41 @@
         title.append(icon,el('span','',lesson.title));
         if(current)title.setAttribute('aria-label',lesson.title);
       }
-      if(current){heading=title;heading.tabIndex=-1;}
+      if(current){
+        heading=title;heading.tabIndex=-1;
+        title.setAttribute('id','lesson-title');
+        title.setAttribute('aria-describedby','lesson-position'+(page.action&&page.instruction?' lesson-action-instruction':''));
+      }
       panel.append(title,el('p','',lesson.body));
-      if(lesson.instruction) panel.append(el('p','instruction',lesson.instruction));
+      if(lesson.instruction){
+        const instruction=el('p','instruction',lesson.instruction);
+        if(current&&page.action)instruction.setAttribute('id','lesson-action-instruction');
+        panel.append(instruction);
+      }
       copy.append(panel);
     }
-    coach.append(el('p','chapter-heading','Chapter '+active.id+': '+active.title),copy,progress);
+    const position=el('span','sr-only','Chapter '+active.id+': '+active.title+'. Page '+(index+1)+' of '+active.pages.length+'.');
+    position.setAttribute('id','lesson-position');
+    coach.append(el('p','chapter-heading','Chapter '+active.id+': '+active.title),position,copy,progress);
     const scene=renderScene(page);
     content.append(coach,scene);
     layout.append(content,controls);main.append(layout);
     watchLessonLayout(coach,copy,controls,scene);
-    heading.focus({preventScroll:true});window.scrollTo(0,0);narrate(page);
+    window.scrollTo(0,0);heading.focus();narrate(page);
   }
   function complete(){
     const chapter=active;
     if(!saved.completed.includes(chapter.id))saved.completed.push(chapter.id);
-    saved.checkpoint=null;save();
-    showMenu();
-    announce(chapter.title+' is complete. You can review this chapter anytime.');
+    saved.checkpoint=null;
+    showMenu();save();
+    const storageMessage=status.textContent;
+    announce(chapter.title+' is complete. You can review this chapter anytime.'+(storageMessage?' '+storageMessage:''));
   }
   const device=window.navigator;
   const mobileOS=/Android|iPhone|iPad|iPod|Windows Phone/i.test(device?.userAgent||'') ||
     (device?.platform==='MacIntel' && device.maxTouchPoints>1);
   if(mobileOS){
+    document.title='Supported devices | TD Control Trainer';
     speechButton.hidden=true;
     rememberButton.hidden=true;
     main.className='menu-view';
