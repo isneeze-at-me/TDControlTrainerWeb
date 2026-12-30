@@ -45,7 +45,7 @@ try:
         expect(pager.get_by_text('Page 2 of 2')).to_be_visible()
         expect(pager.get_by_role('button',name='Next',exact=True)).to_be_disabled()
         pager.get_by_role('button',name='Previous',exact=True).click()
-        expect(page.locator('.chapter:disabled')).to_have_count(6)
+        expect(page.locator('.chapter:disabled')).to_have_count(5)
         page.get_by_role('button',name='Speak',exact=True).click()
         expect(page.get_by_role('button',name='Speak',exact=True)).to_have_attribute('aria-pressed','false')
         page.get_by_role('button',name='1. Off-Screen Menu').click()
@@ -190,6 +190,48 @@ try:
             page.get_by_role('button',name='Next',exact=True).click()
             expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
             expect(page.locator('.chapter').nth(1)).to_have_attribute('data-complete','true')
+        # Chapter 3: interactive target gating, normal and zoomed layouts.
+        for width,height in [(1366,768),(912,520),(320,640)]:
+            calibration=browser.new_page(viewport={'width':width,'height':height})
+            calibration.on('pageerror',lambda err:failures.append(str(err)))
+            calibration.on('request',lambda req:external.append(req.url) if not req.url.startswith(url) else None)
+            calibration.goto(url)
+            calibration.get_by_role('button',name='3. Quick Calibrate').click()
+            next_button=calibration.get_by_role('button',name='Next',exact=True)
+            def click_visible(primary,alternative):
+                item=calibration.locator(primary)
+                if calibration.locator(alternative).is_visible():
+                    item=calibration.locator(alternative)
+                item.click()
+            next_button.click()
+            expect(next_button).to_be_disabled()
+            click_visible('.desktop button.tool-action','.reflow-action')
+            click_visible('.dashboard-action','.reflow-action')
+            next_button.click()
+            click_visible('.calibration-example','.reflow-action')
+            expect(calibration.locator('.calibration-feedback')).to_have_text('Simulated: Eyes too high.')
+            for _ in range(7):
+                next_button.click()
+                assert calibration.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            expect(calibration.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 12 of 18')
+            click_visible('.calibration-control','.reflow-action')
+            click_visible('.calibration-target','.calibration-alternatives button')
+            expect(next_button).to_be_disabled()
+            for _ in range(4):
+                target=calibration.locator('.calibration-alternatives button:not([hidden])').first
+                if not target.is_visible():
+                    target=calibration.locator('.calibration-target:not([hidden])').first
+                box=target.bounding_box()
+                assert box['width']>=44 and box['height']>=44
+                target.click()
+            expect(calibration.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 15 of 18')
+            next_button.click()
+            next_button.click()
+            click_visible('.calibration-control','.reflow-action')
+            expect(calibration.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 18 of 18')
+            next_button.click()
+            expect(calibration.locator('.chapter').nth(2)).to_have_attribute('data-complete','true')
+            calibration.close()
         # Narrow CSS viewports approximate the available layout width at
         # increased browser zoom; separate tests override text spacing/size.
         for width,height in [(640,900),(320,640),(320,256)]:

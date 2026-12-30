@@ -44,7 +44,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,6);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,5);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -592,4 +592,43 @@ test('engines without voice-list events retry per lesson; unavailable API fails 
   const broken=boot(new Map(),{},0,null,[],{throwVoices:true});
   broken.chapter().click();
   assert.match(broken.ids.announcement.textContent,/Speech unavailable/);
+});
+
+test('Chapter 3 calibration lesson guides all 18 pages and requires four distinct corner targets',()=>{
+  const app=boot();
+  const open=()=>app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='3. Quick Calibrate').click();
+  const next=()=>app.button('Next').click();
+  open();assert.equal(app.progress(),'Page 1 of 18');
+  next();assert(app.button('Next').disabled);
+  app.nodes().find(e=>e.className==='tool tool-action action').click();
+  assert.equal(app.progress(),'Page 3 of 18');
+  assert(app.button('Next').disabled);
+  app.nodes().find(e=>e.className==='dashboard-tool dashboard-action action').click();
+  assert.equal(app.progress(),'Page 4 of 18');
+  next();
+  assert(app.has('Simulated: Both eyes centered.'));
+  app.button('Show next example').click();assert(app.has('Simulated: Eyes too high.'));
+  next();app.button('Show next example').click();assert(app.has('Simulated: Too close.'));
+  next();next();next();next();
+  assert(app.has('Simulated indicator: outside target 1 of 8.'));
+  app.button('Show next target').click();assert(app.has('Simulated indicator: outside target 2 of 8.'));
+  next();next();
+  assert.equal(app.progress(),'Page 12 of 18');assert(app.button('Next').disabled);
+  app.button('Calibrate').click();assert.equal(app.progress(),'Page 13 of 18');
+  app.nodes().find(e=>e.className==='calibration-target action').click();
+  assert.equal(app.progress(),'Page 14 of 18');
+  const targets=app.nodes().filter(e=>e.className==='calibration-target action');
+  assert.equal(targets.length,4);
+  targets[2].click();targets[2].click();
+  assert(app.has('1 of 4 targets selected.'));
+  assert(targets[2].hidden);
+  app.button('Select top left target').click();assert(targets[0].hidden);
+  targets[3].click();next();assert.equal(app.progress(),'Page 14 of 18');
+  targets[1].click();assert.equal(app.progress(),'Page 15 of 18');
+  app.button('Previous').click();assert(app.has('0 of 4 targets selected.'));
+  for(const node of app.nodes().filter(e=>e.className==='calibration-target action'))node.click();
+  next();next();assert.equal(app.progress(),'Page 17 of 18');
+  app.button('Close').click();assert.equal(app.progress(),'Page 18 of 18');
+  next();assert(JSON.parse(app.storage.get(key)).completed.includes(3));
+  open();assert.equal(app.progress(),'Page 1 of 18');
 });

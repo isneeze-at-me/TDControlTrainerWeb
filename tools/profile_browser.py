@@ -46,7 +46,7 @@ def parse_args():
     p.add_argument("--height", type=int, default=768)
     p.add_argument("--dpr", type=float, default=1.0)
     p.add_argument("--cycles", type=int, default=20,
-                   help="Number of full two-chapter replays after warmup")
+                   help="Number of full playable-chapter replays after warmup")
     p.add_argument("--idle", type=float, default=15, help="Seconds per idle sample")
     p.add_argument("--speech", action="store_true", help="Also sample local narration")
     p.add_argument("--output", type=Path, help="Optional JSON report path")
@@ -157,6 +157,15 @@ def play_chapters(page, chapters, timings):
                 selector = ".desktop button.reveal"
             elif action == "dashboard":
                 selector = ".desktop button.tool-action"
+            elif action == "calibrate":
+                selector = ".desktop .dashboard-action"
+            elif action in ("start-calibration", "close-calibration"):
+                selector = ".desktop button.calibration-control"
+            elif action in ("center-target", "corner-targets"):
+                selector = ".desktop .calibration-target:not([hidden])"
+                if action == "corner-targets":
+                    for _ in range(3):
+                        timings.append(click_step(page, selector))
             elif action is None:
                 selector = ".navigation button:nth-child(2)"
             else:
@@ -255,7 +264,7 @@ def main():
                 if page.locator("#speech").get_attribute("aria-pressed") == "true":
                     page.locator("#speech").click()
                 chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.action||null)}))""")
-                if [c["id"] for c in chapters] != [1, 2]:
+                if [c["id"] for c in chapters] != [1, 2, 3]:
                     raise RuntimeError("Update the profiler chapter driver for the new playable chapters")
                 report["idle_menu"] = idle_sample(page, args.idle, cdp, browser_cdp)
                 # Warm cache and reach completed menu before comparing post-GC baselines.

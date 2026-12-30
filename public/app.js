@@ -101,7 +101,7 @@
   };
   // Use the existing TD Control artwork where a chapter corresponds to a
   // tool; other chapters use descriptive, trainer-only pictograms.
-  const chapterToolIcons={2:'dashboard',4:'pause',6:'keyboard',7:'switcher',10:'continuous'};
+  const chapterToolIcons={2:'dashboard',3:'calibrate',4:'pause',6:'keyboard',7:'switcher',10:'continuous'};
   const chapterPictograms={
     1:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 20h8 M12 16v4"/><path stroke="#FFD267" d="m9 10 3 3 3-3"/>',
     3:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" stroke="#FFD267"/><path d="M12 1v4 M12 19v4 M1 12h4 M19 12h4"/>',
@@ -318,12 +318,18 @@
     const desktop=el('div','desktop');
     const perform=id=>{if(lessonView?.scene===scene)advance(id);};
     scene.reviewItems=[];scene.reflowItems=[];scene.reviewCue=null;
-    if(page.scene==='dashboard'){
-      desktop.append(renderDashboard(page,scene.reviewItems));
-      const reviewed=dashboardTools.find(tool=>tool.id===page.highlight);
-      if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
+    if(page.scene==='track-status'||page.scene==='calibration-test'||page.scene==='calibration-targets'){
       scene.append(desktop);
-      scene.reflowItems=appendReflowTools(scene,dashboardTools,page);
+      renderCalibration(page,scene,desktop,perform);
+      return scene;
+    }
+    if(page.scene==='dashboard'){
+      desktop.append(renderDashboard(page,scene.reviewItems,perform));
+      const reviewed=dashboardTools.find(tool=>tool.id===page.highlight);
+      if(reviewed){scene.reviewCue=simulationCue((page.action?'Select: ':'Review: ')+reviewed.label);desktop.append(scene.reviewCue);}
+      scene.append(desktop);
+      if(page.action==='calibrate')scene.append(btn('Select Quick Calibration',()=>perform('calibrate'),'reflow-action action'));
+      else scene.reflowItems=appendReflowTools(scene,dashboardTools,page);
       return scene;
     }
     const wallpaper=el('div','desktop-wallpaper');wallpaper.setAttribute('aria-hidden','true');
@@ -379,17 +385,18 @@
     if(page.scene==='menu'&&!page.action)scene.reflowItems=appendReflowTools(scene,tools,page);
     return scene;
   }
-  function renderDashboard(page,refs){
+  function renderDashboard(page,refs,perform){
     const panel=el('div','dashboard-review');
     const layout=el('div','dashboard-tools');
-    layout.setAttribute('role','list');
+    layout.setAttribute('role',page.action?'group':'list');
     layout.setAttribute('aria-label','Dashboard tools');
     for(const tool of dashboardTools){
       const highlighted=page.highlight===tool.id;
-      const item=el('div','dashboard-tool'+(highlighted?' highlight':''));
-      item.setAttribute('role','listitem');
+      const actionable=page.action===tool.id;
+      const item=actionable?btn('',()=>perform(tool.id),'dashboard-tool dashboard-action action'):el('div','dashboard-tool'+(highlighted?' highlight':''));
+      if(!actionable)item.setAttribute('role',page.action?'img':'listitem');
       item.setAttribute('data-tool',tool.id);
-      item.setAttribute('aria-label',tool.label+(highlighted?', highlighted':''));
+      item.setAttribute('aria-label',tool.label+(highlighted&&!actionable?', highlighted':''));
       const icon=el('span','dashboard-icon');
       const glyph=el('img','glyph');
       glyph.setAttribute('src','assets/tdcontrol/'+tool.id+'.svg?v=1');
@@ -401,6 +408,90 @@
     }
     panel.append(layout);
     return panel;
+  }
+  function renderCalibration(page,scene,desktop,perform){
+    const panel=el('div','calibration-demo');
+    desktop.append(panel);
+    const title=el('div','calibration-title',page.scene==='track-status'?'Track Status':page.scene==='calibration-test'?'Calibration accuracy':'Calibration practice');
+    panel.append(title);
+    if(page.scene==='track-status'){
+      const diagram=el('div','track-diagram');
+      diagram.setAttribute('aria-hidden','true');
+      const eyes=el('div','track-eyes'),pair=el('div','track-pair');
+      pair.append(el('span','eye-dot'),el('span','eye-dot'));eyes.append(pair);
+      const distance=el('div','track-distance');
+      for(const color of ['red','yellow','green','yellow','red'])distance.append(el('span','distance-'+color));
+      const arrow=el('span','track-arrow','◀');distance.append(arrow);
+      diagram.append(eyes,distance);panel.append(diagram);
+      const feedback=el('p','calibration-feedback');feedback.setAttribute('role','status');
+      panel.append(feedback);
+      const largeFeedback=el('p','calibration-reflow-feedback');largeFeedback.setAttribute('aria-hidden','true');scene.append(largeFeedback);
+      const examples=page.example==='eyes'?[
+        [50,50,50,'Both eyes centered'],[50,20,50,'Eyes too high'],[50,80,50,'Eyes too low'],[24,50,50,'Eyes too far left'],[76,50,50,'Eyes too far right']
+      ]:page.example==='distance'?[
+        [50,50,50,'Suitable distance'],[50,50,10,'Too close'],[50,50,90,'Too far away']
+      ]:page.example==='optimal'?[
+        [50,50,50,'Eyes centered and suitable distance'],[28,24,10,'Eyes high and left; too close'],[66,76,90,'Eyes low and right; too far away']
+      ]:[[50,50,50,'Both eyes visible at a suitable distance']];
+      let current=0;
+      const update=()=>{const [x,y,d,label]=examples[current];pair.style.left=x+'%';pair.style.top=y+'%';arrow.style.top=d+'%';feedback.textContent='Simulated: '+label+'.';largeFeedback.textContent=feedback.textContent;};
+      update();
+      if(examples.length>1){
+        const next=()=>{current=(current+1)%examples.length;update();};
+        panel.append(btn('Show next example',next,'calibration-example'));
+        scene.append(btn('Show next example (large)',next,'reflow-action'));
+      }
+      return;
+    }
+    if(page.scene==='calibration-test'){
+      const field=el('div','accuracy-field');field.setAttribute('aria-hidden','true');
+      const positions=[[12,20],[50,20],[88,20],[12,50],[88,50],[12,80],[50,80],[88,80]];
+      const poor=page.example==='poor';
+      for(const [x,y] of positions){
+        const target=el('span','accuracy-target');target.style.left=x+'%';target.style.top=y+'%';target.append(el('span','accuracy-center'));field.append(target);
+      }
+      const gaze=el('span','accuracy-gaze');field.append(gaze);panel.append(field);
+      const feedback=el('p','calibration-feedback');feedback.setAttribute('role','status');panel.append(feedback);
+      const largeFeedback=el('p','calibration-reflow-feedback');largeFeedback.setAttribute('aria-hidden','true');scene.append(largeFeedback);
+      let current=0;
+      const update=()=>{const [x,y]=positions[current];gaze.style.left=(x+(poor?6:1))+'%';gaze.style.top=(y+(poor?11:1))+'%';feedback.textContent='Simulated indicator: '+(poor?'outside':'inside')+' target '+(current+1)+' of '+positions.length+'.';largeFeedback.textContent=feedback.textContent;};
+      update();
+      const controls=el('div','calibration-controls');panel.append(controls);
+      if(page.action){
+        const label=page.action==='start-calibration'?'Calibrate':'Close';
+        controls.append(btn(label,()=>perform(page.action),'calibration-control action'));
+        scene.append(btn('Select '+label,()=>perform(page.action),'reflow-action action'));
+      }else{
+        const next=()=>{current=(current+1)%positions.length;update();};
+        controls.append(btn('Show next target',next,'calibration-control'));
+        if(page.review)controls.append(el('span','calibration-review','Calibrate'));
+        scene.append(btn('Show next target (large)',next,'reflow-action'));
+      }
+      return;
+    }
+    const corner=page.action==='corner-targets';
+    const positions=corner?[[14,24,'Top left'],[86,24,'Top right'],[14,76,'Bottom left'],[86,76,'Bottom right']]:[[50,50,'Center']];
+    const field=el('div','calibration-target-field');panel.append(field);
+    const feedback=el('p','calibration-feedback');feedback.setAttribute('role','status');panel.append(feedback);
+    const largeFeedback=el('p','calibration-reflow-feedback');largeFeedback.setAttribute('aria-hidden','true');scene.append(largeFeedback);
+    const alternatives=el('div','calibration-alternatives');scene.append(alternatives);
+    const remaining=new Set(positions.map((_,i)=>i)),pairs=[];
+    const update=()=>{feedback.textContent=(positions.length-remaining.size)+' of '+positions.length+' targets selected.';largeFeedback.textContent=feedback.textContent;};
+    update();
+    const select=(i,large)=>{
+      if(!remaining.delete(i))return;
+      pairs[i].forEach(button=>{button.hidden=true;});
+      update();
+      if(!remaining.size){perform(page.action);return;}
+      pairs[remaining.values().next().value][large?1:0].focus({preventScroll:true});
+    };
+    positions.forEach(([x,y,label],i)=>{
+      const target=btn('',()=>select(i,false),'calibration-target action');
+      target.setAttribute('aria-label',label+' target');target.style.left=x+'%';target.style.top=y+'%';
+      target.append(el('span','calibration-dot'));
+      const large=btn('Select '+label.toLowerCase()+' target',()=>select(i,true),'reflow-action action');
+      pairs.push([target,large]);field.append(target);alternatives.append(large);
+    });
   }
   // Reuse the review diagram while its structure stays the same. Only
   // change the highlight, accessible label and corresponding visual cue.

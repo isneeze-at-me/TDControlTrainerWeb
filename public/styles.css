@@ -280,3 +280,48 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
   .reflow-tools .highlighted{border:2px solid CanvasText}
   .lesson-title .warning-icon{forced-color-adjust:none;background:CanvasText;color:Canvas}
 }
+
+/* Chapter 3: independent, explicitly simulated calibration diagrams. */
+.desktop button.dashboard-action.action:not(:disabled){background:transparent;border:0;box-shadow:none;min-height:44px;color:#e9f3ff}
+.dashboard-action .dashboard-icon::after{content:"";position:absolute;inset:-.75cqw;border:.58cqw solid var(--gold);border-radius:50%;box-shadow:0 0 .8cqw #ffc94fcc,0 0 1.8cqw #ffc94f99;pointer-events:none}
+.calibration-demo{position:absolute;inset:0;background:#14273b;color:#fff;display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:1.5cqw 3cqw;text-align:center}
+.calibration-title{font-size:clamp(12px,2.6cqw,30px);font-weight:700;line-height:1.15}
+.track-diagram{display:flex;gap:3cqw;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;padding:1cqw}
+.track-eyes{position:relative;width:42cqw;height:24cqw;background:#0b1622;border:2px solid #9eb2c7;border-radius:1cqw}
+.track-eyes::before{content:"";position:absolute;inset:28% 25%;border:1px dashed #71869b;border-radius:50%}
+.track-pair{position:absolute;display:flex;gap:5cqw;transform:translate(-50%,-50%)}
+.eye-dot{width:2.5cqw;height:2.5cqw;background:#fff;border-radius:50%;box-shadow:0 0 1cqw #fff8}
+.track-distance{position:relative;width:5cqw;height:24cqw;border:1px solid #c1cbdb;display:flex;flex-direction:column}
+.track-distance>span:not(.track-arrow){flex:1}
+.distance-red{background:#b6373f}.distance-yellow{background:#dcac30}.distance-green{background:#34945e}
+.track-arrow{position:absolute;left:116%;transform:translateY(-50%);font-size:3.5cqw;line-height:1;color:white}
+.calibration-feedback{font-size:clamp(10px,1.9cqw,22px);line-height:1.2;margin:0;color:#e6f3ff;min-height:2.5cqw}
+.calibration-example,.calibration-control{font-size:clamp(11px,1.8cqw,21px);min-height:44px;padding:.4cqw 2cqw}
+.calibration-controls{display:flex;align-items:center;gap:2cqw}
+.calibration-review{padding:.75cqw 2cqw;border:2px solid #50d9ff;border-radius:6px;color:#fff;font-weight:700;font-size:clamp(10px,1.8cqw,21px)}
+.accuracy-field,.calibration-target-field{position:relative;flex:1;min-height:0;width:100%;background:#0b1622;border:1px solid #7d96b1;border-radius:6px}
+.accuracy-target{position:absolute;transform:translate(-50%,-50%);width:5.8cqw;height:5.8cqw;border:2px dotted #fff;border-radius:50%;display:grid;place-items:center}
+.accuracy-center{background:white;border-radius:50%;width:1cqw;height:1cqw}
+.accuracy-gaze{position:absolute;transform:translate(-50%,-50%);width:3.3cqw;height:3.3cqw;border:.5cqw solid #ffad42;border-radius:50%;pointer-events:none}
+.calibration-target-field{margin-bottom:.5cqw}
+.desktop button.calibration-target.action:not(:disabled){position:absolute;transform:translate(-50%,-50%);width:max(44px,10cqw);height:max(44px,10cqw);padding:0;min-height:44px;background:transparent;border:0;box-shadow:none;display:grid;place-items:center;border-radius:50%}
+.calibration-dot{width:max(15px,3.5cqw);height:max(15px,3.5cqw);border-radius:50%;background:#ffad42;box-shadow:0 0 1cqw #ffad4299;border:1px solid #fff}
+.desktop button.calibration-target[hidden],.calibration-alternatives [hidden]{display:none!important}
+.calibration-alternatives{display:none}
+.scroll-layout .calibration-alternatives{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%}
+.scroll-layout .calibration-alternatives .reflow-action{width:min(100%,440px)}
+.scroll-layout .calibration-demo{gap:.5cqw;padding:1cqw 2cqw}
+.scroll-layout .calibration-example,.scroll-layout .calibration-control{min-height:0;padding:.3cqw 1cqw;font-size:1.8cqw}
+.scroll-layout .calibration-title,.scroll-layout .calibration-feedback{font-size:2.4cqw}
+@media(forced-colors:active){
+  .calibration-demo,.accuracy-field,.calibration-target-field,.track-eyes{background:Canvas;color:CanvasText;border-color:CanvasText}
+  .calibration-feedback{color:CanvasText}.accuracy-target{border-color:CanvasText}
+  .eye-dot,.accuracy-center,.calibration-dot,.track-distance,.track-distance>span,.accuracy-gaze{forced-color-adjust:none}
+  .dashboard-action .dashboard-icon::after{border:3px dashed Highlight;box-shadow:none}
+  .calibration-review{color:CanvasText;border:2px solid CanvasText}
+}
+
+.calibration-reflow-feedback{display:none}
+.scroll-layout .calibration-reflow-feedback{display:block;font-size:1rem;line-height:1.4;text-align:center;color:#e6f3ff}
+.scroll-layout .calibration-example,.scroll-layout button.calibration-control{display:none}
+@media(forced-colors:active){.calibration-reflow-feedback{color:CanvasText}}

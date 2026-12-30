@@ -74,6 +74,10 @@ function runChapter(chapter,record){
     const a=chapter.pages[i].action;
     if(a==='reveal')button('↓  Look Below the Screen').click();
     else if(a==='dashboard')nodes().find(n=>n.className==='tool tool-action action').click();
+    else if(a==='calibrate')nodes().find(n=>n.className==='dashboard-tool dashboard-action action').click();
+    else if(a==='start-calibration')button('Calibrate').click();
+    else if(a==='close-calibration')button('Close').click();
+    else if(a==='center-target'||a==='corner-targets')for(const target of nodes().filter(n=>n.className==='calibration-target action'))target.click();
     else if(!a)button('Next').click();
     else throw new Error('Add a benchmark driver for the new action: '+a);
   }
