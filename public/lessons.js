@@ -21,7 +21,7 @@ window.TRAINER_CHAPTERS = [
     {title:'Quick Calibration',body:'If buttons aren’t responding where you expect, Quick Calibration lets you check and improve your accuracy without opening Settings.',scene:'dashboard',highlight:'calibrate'},
     {title:'Notepad',body:"Notepad gives you a place to write and edit text using your eyes. We’ll explore the keyboard and its controls later.",scene:'dashboard',highlight:'notepad'},
     {title:'Settings',body:"Settings lets you adjust TD Control to suit the way you use your computer. We’ll explore these options in later lessons.",scene:'dashboard',highlight:'settings'},
-    {title:'Sleep',body:'Sleep saves power during longer breaks. Before using it, make sure you have a reliable way to wake your device again.',scene:'dashboard',highlight:'sleep'},
+    {title:'Sleep',warning:true,body:'Sleep saves power during longer breaks. Before using it, make sure you have a reliable way to wake your device again.',scene:'dashboard',highlight:'sleep'},
     {title:'Help',body:'If you’re not sure how to use a Dashboard control, Help explains the available features.',scene:'dashboard',highlight:'help'},
     {title:'Exit or Restart',warning:true,body:'Exit or Restart affects TD Control itself, not just this menu. Exiting may leave you without eye-gaze control. Make sure you have a reliable way to restart TD Control before using this option.',scene:'dashboard',highlight:'exit'},
     {title:'Close',body:"Use Close when you’re finished with the Dashboard. It takes you back to what you were doing without turning off TD Control.",scene:'dashboard',highlight:'close'},
