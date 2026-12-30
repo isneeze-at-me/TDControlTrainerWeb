@@ -9,7 +9,7 @@ window.TRAINER_CHAPTERS = [
     {title:'Dashboard', body:'The Dashboard is where you can check your eye-tracking accuracy, change settings, and access other tools. It also includes options to put your computer to sleep or exit or restart TD Control.', scene:'menu', highlight:'dashboard'},
     {title:'Pause Gaze', body:'Sometimes you just want to read or watch something without selecting anything. Pause Gaze lets you do that. An orange line at the bottom tells you gaze is paused. To start using your eyes again, look below the screen and select Resume Gaze.', scene:'menu', highlight:'pause'},
     {title:'Continuous Mode', body:'Continuous Mode is useful when you want to repeat the same mouse action. The pointer follows your eyes like a regular mouse. Depending on your settings, you may see the Modes button instead. We’ll explore the different modes in Chapter 8.', scene:'menu', highlight:'continuous'},
-    {title:'Practice Opening the Off-Screen Menu', body:'If you’re ready, try opening the real TD Control menu by looking just below the middle of your screen. Close it or look back at the trainer when you’re done. You can practice again or select Next to move on.', scene:'practice'}
+    {title:'Practice Opening the Off-Screen Menu', body:'If you’re ready, try opening the real TD Control menu by looking just below the middle of your screen. Close it or look back at the trainer when you’re done. You can practice again as often as you like.', instruction:'When you’re done practicing, select Next to return to the main menu.', scene:'practice'}
   ]},
   {id:2,title:'Dashboard',summary:'Explore system tools and settings.',pages:[
     {title:'Open the Dashboard',body:"You now know where to find the Off-Screen Menu. Let’s use it to open the Dashboard, where TD Control keeps its tools and settings.",instruction:'Select the highlighted Dashboard button in the simulated menu.',scene:'menu',highlight:'dashboard',action:'dashboard'},
@@ -24,7 +24,7 @@ window.TRAINER_CHAPTERS = [
     {title:'Help',body:'If you’re not sure how to use a Dashboard control, Help explains the available features.',scene:'dashboard',highlight:'help'},
     {title:'Exit or Restart',body:'Exit or Restart affects TD Control itself, not just this menu. Exiting may leave you without eye-gaze control. Make sure you have a reliable way to restart TD Control before using this option.',scene:'dashboard',highlight:'exit'},
     {title:'Close',body:"Use Close when you’re finished with the Dashboard. It takes you back to what you were doing without turning off TD Control.",scene:'dashboard',highlight:'close'},
-    {title:'Practice',body:"Try opening the real Dashboard from the Off-Screen Menu. When you’re done, use Close, not Exit or Restart, to return to the trainer. Select Next when you’re ready.",scene:'practice'}
+    {title:'Practice',body:"Try opening the real Dashboard from the Off-Screen Menu. When you’re done, use Close, not Exit or Restart, to return to the trainer.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
   ]},
   {id:3,title:'Quick Calibrate',summary:'Learn how to check and improve accuracy.'},
   {id:4,title:'Pause Gaze',summary:'Rest your eyes and resume when ready.'},

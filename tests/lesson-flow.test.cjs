@@ -75,10 +75,10 @@ test('guided nine-page lesson, resume, narration and replay',()=>{
   }
   app.button('Next').click();
   assert.equal(app.progress(),'Page 9 of 9');
+  assert(app.has('When you’re done practicing, select Next to return to the main menu.'));
   assert.equal(app.nodes().filter(e=>e.className?.startsWith('tool')).length,0);
   app.button('Next').click();
-  assert(app.has('Chapter complete'));
-  app.button('Return to chapters').click();
+  assert(app.has('Choose a chapter'));
   assert(app.has('Complete'));
   app=boot(app.storage);
   assert(app.has('Complete'));
@@ -171,7 +171,6 @@ test('chapter menu shows eight chapters per page with stable navigation and no C
   app.chapter().click();
   assert(app.has('Chapter 17: Test Chapter 17'));
   app.button('Next').click();
-  app.button('Return to chapters').click();
   assert(app.has('Complete'));
   assert.equal(app.chapter().attrs['data-complete'],'true');
 });
@@ -232,11 +231,11 @@ test('Chapter 2 follows the 13-page desktop lesson; only Open Dashboard advances
   app.button('Next').click();
   app.button('Next').click();
   assert.equal(app.progress(),'Page 13 of 13');
+  assert(app.has('When you’re done practicing, select Next to return to the main menu.'));
   assert.equal(app.nodes().filter(e=>e.className==='dashboard-review').length,0);
   assert.match(app.spoken.at(-1),/use Close, not Exit or Restart/);
   app.button('Next').click();
-  assert(app.has('Chapter complete'));
-  app.button('Return to chapters').click();
+  assert(app.has('Choose a chapter'));
   const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='2. Dashboard');
   assert.equal(chapter.attrs['data-complete'],'true');
   chapter.click();

@@ -268,13 +268,11 @@
     heading.focus({preventScroll:true});window.scrollTo(0,0);narrate(page);
   }
   function complete(){
-    const chapter=active;stopSpeech();
+    const chapter=active;
     if(!saved.completed.includes(chapter.id))saved.completed.push(chapter.id);
-    saved.checkpoint=null;save();active=null;lessonSpeechButton=null;main.className='menu-view';main.replaceChildren();
-    const box=el('section','done');const check=el('span','check','✓');check.setAttribute('aria-hidden','true');
-    box.append(check,el('h1','','Chapter complete'),el('p','',chapter.title+' is complete. You can review this chapter anytime.'),
-      btn('Return to chapters',()=>showMenu(),'primary'),btn('Replay chapter',()=>start(chapter)));
-    main.append(box);focusHeading();
+    saved.checkpoint=null;save();
+    showMenu();
+    announce(chapter.title+' is complete. You can review this chapter anytime.');
   }
   const device=window.navigator;
   const mobileOS=/Android|iPhone|iPad|iPod|Windows Phone/i.test(device?.userAgent||'') ||
