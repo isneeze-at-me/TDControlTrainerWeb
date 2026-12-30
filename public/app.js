@@ -487,20 +487,20 @@
       return;
     }
     if(page.scene==='calibration-test'){
-      const field=el('div','accuracy-field');field.setAttribute('aria-hidden','true');
+      const field=el('div','accuracy-field');
       const positions=[[12,20],[50,20],[88,20],[12,50],[50,50],[88,50],[12,80],[88,80]];
       const poor=page.example==='poor';
       for(const [x,y] of positions){
-        const target=el('span','accuracy-target');target.style.left=x+'%';target.style.top=y+'%';target.append(el('span','accuracy-center'));field.append(target);
+        const target=el('span','accuracy-target');target.setAttribute('aria-hidden','true');target.style.left=x+'%';target.style.top=y+'%';target.append(el('span','accuracy-center'));field.append(target);
       }
-      const gaze=el('span','accuracy-gaze');field.append(gaze);panel.append(field);
+      const gaze=el('span','accuracy-gaze');gaze.setAttribute('aria-hidden','true');field.append(gaze);panel.append(field);
       const feedback=el('p','calibration-feedback');panel.append(feedback);
       const largeFeedback=el('p','calibration-reflow-feedback');largeFeedback.setAttribute('aria-hidden','true');scene.append(largeFeedback);
       let current=0;
       const update=()=>{const [x,y]=positions[current];gaze.style.left=(x+(poor?5.5:page.title==='Test Calibration'?1.6:.7))+'%';gaze.style.top=(y+(poor?-6:1))+'%';feedback.textContent='Simulated indicator: '+(poor?'outside':'inside')+' target '+(current+1)+' of '+positions.length+'.';largeFeedback.textContent=feedback.textContent;};
       update();
       calibrationPlayback(scene,heading,2000,()=>{current=(current+1)%positions.length;update();});
-      const controls=el('div','calibration-controls');panel.append(controls);
+      const controls=el('div','calibration-controls');field.append(controls);
       const statusPreview=el('div','mini-track-status');statusPreview.setAttribute('role','img');
       statusPreview.setAttribute('aria-label','Simulated track status: eyes centered, suitable distance');
       const miniEyes=el('span','mini-track-eyes');

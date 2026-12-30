@@ -217,6 +217,12 @@ try:
                 next_button.click()
                 assert calibration.evaluate('document.documentElement.scrollWidth <= innerWidth')
             expect(calibration.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 12 of 18')
+            field=calibration.locator('.accuracy-field').bounding_box()
+            row=calibration.locator('.accuracy-field .calibration-controls').bounding_box()
+            assert field['x'] <= row['x'] and row['x']+row['width'] <= field['x']+field['width']+1
+            assert field['y'] <= row['y'] and row['y']+row['height'] <= field['y']+field['height']+1
+            assert abs(row['x']+row['width']/2-field['x']-field['width']/2)<2
+            assert field['y']+field['height']-row['y']-row['height'] < field['height']*.06
             click_visible('.calibration-control','.reflow-action')
             click_visible('.calibration-target','.calibration-alternatives button')
             expect(next_button).to_be_disabled()

@@ -295,7 +295,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .track-arrow{position:absolute;left:116%;transform:translateY(-50%);font-size:3.5cqw;line-height:1;color:white}
 .calibration-feedback{font-size:clamp(10px,1.9cqw,22px);line-height:1.2;margin:0;color:#e6f3ff;min-height:2.5cqw}
 .calibration-control{font-size:clamp(11px,1.8cqw,21px);min-height:44px;padding:.4cqw 2cqw}
-.calibration-controls{display:flex;align-items:center;gap:2cqw}
+.calibration-controls{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:2cqw;z-index:1;white-space:nowrap}
 .calibration-review{padding:.75cqw 2cqw;border:2px solid #9eb2c7;border-radius:6px;color:#fff;font-weight:700;font-size:clamp(10px,1.8cqw,21px)}
 .accuracy-field,.calibration-target-field{position:relative;flex:1;min-height:0;width:100%;background:#080808;border:1px solid #7d96b1;border-radius:6px}
 .accuracy-target{position:absolute;transform:translate(-50%,-50%);width:5.8cqw;height:5.8cqw;border:2px dotted #fff;border-radius:50%;display:grid;place-items:center}
@@ -309,7 +309,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .scroll-layout .calibration-alternatives{display:flex;flex-direction:column;gap:10px;align-items:center;width:100%}
 .scroll-layout .calibration-alternatives .reflow-action{width:min(100%,440px)}
 .scroll-layout .calibration-demo{gap:.5cqw;padding:1cqw 2cqw}
-.scroll-layout .calibration-control{min-height:0;padding:.3cqw 1cqw;font-size:1.8cqw}
+.scroll-layout .calibration-control{min-height:44px;padding:.3cqw 1cqw;font-size:clamp(10px,1.8cqw,21px)}
 .scroll-layout .calibration-title,.scroll-layout .calibration-feedback{font-size:2.4cqw}
 @media(forced-colors:active){
   .calibration-demo,.accuracy-field,.calibration-target-field,.track-eyes{background:Canvas;color:CanvasText;border-color:CanvasText}
@@ -321,7 +321,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 
 .calibration-reflow-feedback{display:none}
 .scroll-layout .calibration-reflow-feedback{display:block;font-size:1rem;line-height:1.4;text-align:center;color:#e6f3ff}
-.scroll-layout button.calibration-control{display:none}
+.scroll-layout .calibration-controls{gap:1.3cqw}
 @media(forced-colors:active){.calibration-reflow-feedback{color:CanvasText}}
 
 /* Autoplay follows the desktop trainer: three-second poses (800 ms eased

@@ -630,6 +630,13 @@ test('Chapter 3 calibration lesson guides all 18 pages and requires four distinc
   app.tick(3800);assert(app.has('Simulated: Too far.'));
   next();next();next();next();
   assert(app.has('Simulated indicator: outside target 1 of 8.'));
+  const field=app.nodes().find(e=>e.className==='accuracy-field');
+  const controls=field.children.find(e=>e.className==='calibration-controls');
+  assert(controls);
+  assert.equal(field.attrs['aria-hidden'],undefined);
+  assert.equal(controls.children[0].textContent,'Close');
+  assert.equal(controls.children[1].className,'mini-track-status');
+  assert.equal(controls.children[2].textContent,'Calibrate');
   assert(!app.button('Show next target'));
   app.tick(2000);assert(app.has('Simulated indicator: outside target 2 of 8.'));
   next();next();
