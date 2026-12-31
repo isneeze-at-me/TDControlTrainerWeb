@@ -511,6 +511,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .mode-overview-box{background:#202a35;border:2px solid #60758a;border-radius:1.40625cqw}
 .mode-overview-row,.mode-overlays-row{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);align-items:center;gap:.75cqw;padding:.4cqw 1.56cqw;background:#293c50;border-radius:.7cqw;color:#dce9f5;font-size:1.953125cqw;line-height:1.2}
 .mode-overview-row strong{color:white;font-size:2.109375cqw}
+.mode-overview-row[data-speaking="true"]{outline:.4cqw solid #50d9ff;outline-offset:-.4cqw;box-shadow:0 0 .8cqw #50d9ff99;background:#35536f}
 .mode-overlays-overview{background:#1d1f23}
 .mode-overlays-icon{object-fit:contain}
 .mode-overlays-title,.mode-overlays-hardware,.mode-overlays-copy,.mode-overlays-note,.mode-menu-example{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.18}
@@ -570,6 +571,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .scroll-layout .mode-caption-reflow{display:block;margin:0;color:var(--muted);text-align:center}
 @media(forced-colors:active){
   .mode-overview,.mode-overview-box,.mode-overview-row,.mode-overlays-overview,.mode-overlays-row,.mode-caption{background:Canvas;color:CanvasText;border-color:CanvasText}
+  .mode-overview-row[data-speaking="true"]{outline-color:Highlight;box-shadow:none;background:Canvas}
   .mode-overview-row strong,.mode-overlays-row strong,.mode-overlays-hardware,.mode-overlays-note{color:CanvasText}
   .mode-demo{forced-color-adjust:none}
   .mode-playback{forced-color-adjust:auto}

@@ -1085,3 +1085,47 @@ test('Mode captions use local narration only during the first loop and mute imme
   app.button('Next').click();app.tick(100);
   app.ids.speech.click();const muted=app.spoken.length;app.tick(12000);assert.equal(app.spoken.length,muted);
 });
+
+test('Chapter 8 introduction speaks each mode in plain English and highlights only while speaking',()=>{
+  const app=boot();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();
+  const rows=app.nodes().filter(e=>e.className==='mode-overview-row');
+  const highlighted=()=>rows.filter(e=>e.attrs['data-speaking']==='true');
+  assert.equal(rows.length,6);assert.equal(highlighted().length,0);
+  assert.equal(app.utterances.length,1);
+  app.utterances[0].onend();
+  const descriptions=[/everyday computer tasks/,/again and again/,/hold your gaze/,/guide a drawing/,/play Xbox games/,/calculator button/];
+  for(let i=0;i<rows.length;i++){
+    const utterance=app.utterances[i+1];
+    assert(utterance.text.startsWith(rows[i].children[0].textContent+'. '));
+    assert.match(utterance.text,descriptions[i]);
+    assert.equal(utterance.voice.localService,true);
+    assert.equal(highlighted().length,0);
+    utterance.onstart();assert.deepEqual(highlighted(),[rows[i]]);
+    assert.equal(rows[i].attrs['aria-current'],'true');
+    utterance.onend();assert.equal(highlighted().length,0);
+    assert.equal(rows[i].attrs['aria-current'],undefined);
+    utterance.onstart();assert.equal(highlighted().length,0);
+  }
+  assert.equal(app.utterances.length,7);assert.equal(app.timerCount(),0);
+  app.ids.speech.click();app.ids.speech.click();
+  app.utterances.at(-1).onend();
+  const current=app.utterances.at(-1);current.onstart();assert.equal(highlighted().length,1);
+  app.ids.speech.click();assert.equal(highlighted().length,0);
+  const muted=app.utterances.length;current.onstart();current.onend();assert.equal(app.utterances.length,muted);assert.equal(highlighted().length,0);
+  app.ids.speech.click();app.utterances.at(-1).onend();
+  const leaving=app.utterances.at(-1);leaving.onstart();
+  app.button('Next').click();assert.equal(highlighted().length,0);
+  const count=app.utterances.length;leaving.onend();assert.equal(app.utterances.length,count);
+});
+
+test('Chapter 8 mode narration clears highlighting on speech failure and ignores stale events',()=>{
+  const app=boot();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();
+  const rows=app.nodes().filter(e=>e.className==='mode-overview-row');
+  app.utterances.at(-1).onend();
+  const first=app.utterances.at(-1);first.onstart();first.onerror();
+  assert.equal(rows[0].attrs['data-speaking'],undefined);
+  assert.match(app.ids.announcement.textContent,/Speech unavailable/);
+  const count=app.utterances.length;first.onend();assert.equal(app.utterances.length,count);
+});

@@ -142,8 +142,17 @@
       voices.find(isLocalEnglish)||null;
     return cachedVoice;
   }
+  let overviewNarration=null;
+  function clearOverviewNarration(){
+    const session=overviewNarration;
+    overviewNarration=null;
+    session?.rows.forEach(({row})=>{
+      row.removeAttribute('data-speaking');row.removeAttribute('aria-current');
+    });
+  }
   function stopSpeech(){
     speechVersion++;
+    clearOverviewNarration();
     pendingNarration=null;
     try {synth?.cancel();} catch { /* Written instructions remain available. */ }
   }
@@ -166,12 +175,48 @@
       const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
       // Never submit an utterance without an explicitly selected local voice.
       utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
-      utterance.onerror=()=>{
-        if(version===speechVersion){cachedVoice=null;announce(speechError);}
-      };
+      const scene=lessonView?.scene;
+      if(page.modeNarration&&scene?.modeOverviewRows?.length){
+        const session={rows:scene.modeOverviewRows,utterance};
+        overviewNarration=session;
+        const current=u=>overviewNarration===session&&session.utterance===u&&
+          version===speechVersion&&saved.speak&&active?.pages[index]===page&&lessonView?.scene===scene;
+        const fail=u=>{
+          if(!current(u))return;
+          clearOverviewNarration();cachedVoice=null;announce(speechError);
+        };
+        function speakMode(i){
+          if(i===session.rows.length){clearOverviewNarration();return;}
+          const {row,text}=session.rows[i];
+          const u=new SpeechSynthesisUtterance(text);
+          u.voice=voice;u.lang=voice.lang;u.rate=.95;
+          session.utterance=u;
+          u.onstart=()=>{
+            if(!current(u))return;
+            row.setAttribute('data-speaking','true');row.setAttribute('aria-current','true');
+          };
+          u.onend=()=>{
+            if(!current(u))return;
+            row.removeAttribute('data-speaking');row.removeAttribute('aria-current');
+            try{speakMode(i+1);}catch{clearOverviewNarration();cachedVoice=null;announce(speechError);}
+          };
+          u.onerror=()=>fail(u);
+          synth.speak(u);
+        }
+        utterance.onend=()=>{
+          if(current(utterance)){
+            try{speakMode(0);}catch{clearOverviewNarration();cachedVoice=null;announce(speechError);}
+          }
+        };
+        utterance.onerror=()=>fail(utterance);
+      }else{
+        utterance.onerror=()=>{
+          if(version===speechVersion){cachedVoice=null;announce(speechError);}
+        };
+      }
       synth.speak(utterance);
     }catch{
-      cachedVoice=null;pendingNarration=null;announce(speechError);
+      clearOverviewNarration();cachedVoice=null;pendingNarration=null;announce(speechError);
     }
   }
   function narrate(page){
@@ -343,7 +388,7 @@
     if(['sleep-confirmation','device-sleeping','wake-device'].includes(page.scene)){
       scene.append(desktop);renderSleepScene(page,scene,desktop,perform);return scene;
     }
-    if(page.scene==='mode-overview'||page.scene==='mode-overlays'){scene.append(desktop);renderModeOverview(page,desktop);return scene;}
+    if(page.scene==='mode-overview'||page.scene==='mode-overlays'){scene.append(desktop);renderModeOverview(page,desktop,scene);return scene;}
     if(page.scene==='switcher-panel'){scene.append(desktop);renderSwitcherPanel(page,scene,desktop,perform);return scene;}
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page,scene.reviewItems,perform));
@@ -569,7 +614,7 @@
   }
   // Chapter 8 follows MainWindow.ModesLesson.cs. Simulated pictures only;
   // never inspect the user's desktop, eye tracker, games or installed apps.
-  function renderModeOverview(page,desktop){
+  function renderModeOverview(page,desktop,scene){
     const overlay=page.scene==='mode-overlays';
     const panel=el('section',overlay?'mode-overlays-overview':'mode-overview');
     panel.setAttribute('aria-label',overlay?'Overlays Mode overview':'Interaction modes and their uses');
@@ -592,10 +637,19 @@
       line('Overview only — no simulated overlay.',135,635,1010,40,'mode-overlays-note');return;
     }
     const box=switcherPlace(el('div','mode-overview-box'),95,48,1090,620);panel.append(box);
-    const rows=[['Interaction Menu','Different mouse actions'],['Continuous Mode','Repeat a chosen mouse action'],['Repeat Click Mode','Direct clicks or app-controlled dwell'],['Drawing Mode','Precise drawing and dragging'],['Gamepad Mode','Xbox controller inputs'],['Overlays Mode','Application-specific hotspots']];
-    rows.forEach(([name,use],i)=>{
+    const rows=[
+      ['Interaction Menu','Different mouse actions','Use this for everyday computer tasks, like opening a folder, right-clicking, or scrolling.'],
+      ['Continuous Mode','Repeat a chosen mouse action','Choose a mouse action once and use it again and again without opening the menu each time.'],
+      ['Repeat Click Mode','Direct clicks or app-controlled dwell','Look at an item and hold your gaze to click it, or let an app with its own gaze selection handle the click.'],
+      ['Drawing Mode','Precise drawing and dragging','Use your eyes to guide a drawing or drag something with more control.'],
+      ['Gamepad Mode','Xbox controller inputs','With compatible equipment, you can play Xbox games using your eyes instead of holding a controller.'],
+      ['Overlays Mode','Application-specific hotspots','On TD I-Series devices, look at special areas in an app to perform an action, like pressing a calculator button.']
+    ];
+    if(page.modeNarration)scene.modeOverviewRows=[];
+    rows.forEach(([name,use,description],i)=>{
       const row=switcherPlace(el('div','mode-overview-row'),120,70+i*96,1040,84);
       row.append(el('strong','',name),el('span','',use));panel.append(row);
+      if(page.modeNarration)scene.modeOverviewRows.push({row,text:name+'. '+description});
     });
   }
   // 12-second automatic loops, with stable visual nodes and a maximum 12.5 Hz
