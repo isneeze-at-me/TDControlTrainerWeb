@@ -48,7 +48,7 @@ try:
         expect(pager.get_by_text('Page 2 of 2')).to_be_visible()
         expect(pager.get_by_role('button',name='Next',exact=True)).to_be_disabled()
         pager.get_by_role('button',name='Previous',exact=True).click()
-        expect(page.locator('.chapter:disabled')).to_have_count(3)
+        expect(page.locator('.chapter:disabled')).to_have_count(2)
         page.get_by_role('button',name='Speak',exact=True).click()
         expect(page.get_by_role('button',name='Speak',exact=True)).to_have_attribute('aria-pressed','false')
         page.get_by_role('button',name='1. Off-Screen Menu').click()
@@ -433,6 +433,33 @@ try:
         expect(targets.locator('.simulation-cue')).to_have_text('Review: Copy')
         assert targets.locator('.dashboard-tool.highlight .dashboard-icon').evaluate("e=>getComputedStyle(e,'::after').borderTopStyle==='solid'")
         targets.close()
+        # Keyboard exercises from the 26-page desktop lesson sequence.
+        keyboard=browser.new_page(viewport={'width':1366,'height':768})
+        keyboard.goto(url)
+        keyboard.get_by_role('button',name='6. Keyboard').click()
+        keyboard.get_by_role('button',name='Next',exact=True).click()
+        keyboard.get_by_role('button',name='Look Below the Screen').click()
+        keyboard.get_by_role('button',name='Keyboard',exact=True).click()
+        keyboard.get_by_role('button',name='Next',exact=True).click()
+        expect(keyboard.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 5 of 26')
+        for letter in ('c','a','t'):
+            active=keyboard.locator('.keyboard-expected')
+            expect(active).to_have_attribute('aria-label',letter)
+            if 'scroll-layout' in keyboard.locator('main').get_attribute('class'):
+                keyboard.locator('.keyboard-alternative').click()
+            else:
+                rect=active.bounding_box()
+                assert rect['width']>=44 and rect['height']>=43,rect
+                active.click()
+        expect(keyboard.locator('.keyboard-text')).to_have_text('cat▏')
+        expect(keyboard.get_by_role('button',name='Next',exact=True)).to_be_enabled()
+        assert keyboard.evaluate("!localStorage.getItem('td-control-trainer-web-v1').includes('cat')")
+        keyboard.set_viewport_size({'width':390,'height':844})
+        keyboard.get_by_role('button',name='Next',exact=True).click()
+        expect(keyboard.locator('.keyboard-alternative')).to_be_visible()
+        assert keyboard.locator('.keyboard-alternative').bounding_box()['height']>=44
+        assert keyboard.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        keyboard.close()
         # Separate browser context: test privacy page at narrow widths and
         # confirm that clearing removes only the trainer entry.
         private_page=browser.new_page(viewport={'width':320,'height':640})

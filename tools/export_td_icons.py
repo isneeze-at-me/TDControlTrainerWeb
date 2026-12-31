@@ -21,7 +21,10 @@ KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
         'calibrate': ('Calibrate',0x09), 'notepad': ('NotepadTop',0x6b),
         'settings': ('Settings',0x8d), 'sleep': ('Sleep',0x93),
         'exit': ('ExitApp',0x37), 'close': ('Close',0x0f),
-        'resume': ('StartGaze',0x96), 'pause-accent': ('Pause',0x6f)}
+        'resume': ('StartGaze',0x96), 'pause-accent': ('Pause',0x6f),
+        'keyboard-resize': ('KeyboardResize',0x52), 'keyboard-move-down': ('MoveKeyboardDown',0x60),
+        'keyboard-move-up': ('MoveKeyboardUp',0x62), 'keyboard-language': ('ChangeKeyboardLanguage',0xaf),
+        'keyboard-trace': ('TraceToggle',0xc1)}
 BRUSH = {2:'#FAFAFA', 3:'#FFD267', 6:'#111111'}
 KEY_START, VALUE_START = 8022,13902
 FIXED = {3:3,4:0,7:2,8:0,11:2,12:0,46:2,56:4}

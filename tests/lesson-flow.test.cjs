@@ -59,7 +59,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,3);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,2);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -839,4 +839,60 @@ test('Chapter 5 guides simulated sleep and wake without triggering a real power 
   assert.match(app.spoken.at(-1),/skip this practice/);
   next();assert(JSON.parse(app.storage.get(key)).completed.includes(5));
   open();assert.equal(app.progress(),'Page 1 of 12');
+});
+
+test('Chapter 6 has 26 guided keyboard pages, local practice and completion',()=>{
+  const app=boot();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
+  assert.equal(app.progress(),'Page 1 of 26');
+  const next=()=>app.button('Next').click();
+  const expected=()=>app.nodes().find(e=>e.className==='keyboard-key keyboard-expected');
+  const output=()=>app.nodes().find(e=>e.className==='keyboard-text');
+  const select=key=>{
+    assert.equal(expected().attrs['aria-label'],key);
+    expected().click();
+  };
+  next();app.button('↓  Look Below the Screen').click();
+  app.nodes().find(e=>e.className==='tool tool-action action').click();
+  next();assert.equal(app.progress(),'Page 5 of 26');
+  next();assert.equal(app.progress(),'Page 5 of 26');
+  select('c');assert.match(output().textContent,/^c▏$/);
+  assert(app.button('Next').disabled);
+  select('a');select('t');assert.equal(output().textContent,'cat▏');
+  assert(!app.button('Next').disabled);next();
+  select('Space');assert.equal(output().textContent,'cat ▏');next();
+  select('Enter');assert.equal(output().textContent,'cat \n▏');next();
+  select('Backspace');assert.equal(output().textContent,'cat▏');next();
+  select('Delete Word');assert.equal(output().textContent,'Hello ▏');next();
+  select('Shift');select('H');assert.equal(output().textContent,'H▏');next();
+  select('Caps Lock');select('O');select('K');select('Caps Lock');assert.equal(output().textContent,'OK▏');next();
+  next();select('hello');assert.equal(output().textContent,'hello ▏');next();
+  select('123');next();next();next();next();select('ABC');next();
+  select('Keyboard Menu');next();
+  select('Hide Trace');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-trace'],'false');
+  select('Show Trace');next();
+  select('Move Keyboard');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-moved'],'true');next();
+  select('Resize Keyboard');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-resized'],'true');next();
+  select('Pause Gaze');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-paused'],'true');
+  select('Resume Gaze');next();next();
+  select('Close Keyboard');assert.equal(app.nodes().find(e=>e.className==='keyboard-board').attrs.hidden,'');next();
+  assert.equal(app.progress(),'Page 26 of 26');
+  assert(!app.nodes().some(e=>e.className==='keyboard-practice'));
+  next();const saved=JSON.parse(app.storage.get(key));
+  assert(saved.completed.includes(6));assert(!JSON.stringify(saved).includes('Hello'));assert(!JSON.stringify(saved).includes('cat'));
+});
+
+test('Chapter 6 resumes an exercise without saving typed text, and adapts to small screens',()=>{
+  const app=boot(undefined,{},0,{narrow:false,desktopWidth:500});
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
+  app.button('Next').click();app.button('↓  Look Below the Screen').click();
+  app.button('Select Keyboard').click();app.button('Next').click();
+  assert(app.ids.main.className.includes('scroll-layout'));
+  app.button('Select C').click();assert(app.button('Select A'));
+  assert(!app.storage.get(key).includes('practiceText'));
+  app.button('Menu').click();
+  const resumed=boot(app.storage);
+  resumed.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
+  assert.equal(resumed.progress(),'Page 5 of 26');assert.equal(resumed.nodes().find(e=>e.className==='keyboard-text').textContent,'▏');
+  assert(resumed.button('Select C'));
 });

@@ -153,9 +153,14 @@ def play_chapters(page, chapters, timings):
     for chapter in chapters:
         timings.append(click_step(page, f".chapter:nth-child({chapter['id']})"))
         for action in chapter["actions"]:
+            if isinstance(action, dict):
+                for _ in range(action["keys"]):
+                    timings.append(click_step(page, ".keyboard-expected"))
+                timings.append(click_step(page, ".navigation button:nth-child(2)"))
+                continue
             if action == "reveal":
                 selector = ".desktop button.reveal"
-            elif action in ("dashboard", "pause", "resume"):
+            elif action in ("dashboard", "pause", "resume", "keyboard"):
                 selector = ".desktop button.tool-action"
             elif action in ("calibrate", "sleep"):
                 selector = ".desktop .dashboard-action"
@@ -267,8 +272,8 @@ def main():
                 # The initial setting is On. Turn it off for idle and replay measurements.
                 if page.locator("#speech").get_attribute("aria-pressed") == "true":
                     page.locator("#speech").click()
-                chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.action||null)}))""")
-                if [c["id"] for c in chapters] != [1, 2, 3, 4, 5]:
+                chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.keys?{keys:p.keys.length}:p.action||null)}))""")
+                if [c["id"] for c in chapters] != [1, 2, 3, 4, 5, 6]:
                     raise RuntimeError("Update the profiler chapter driver for the new playable chapters")
                 report["idle_menu"] = idle_sample(page, args.idle, cdp, browser_cdp)
                 # Warm cache and reach completed menu before comparing post-GC baselines.

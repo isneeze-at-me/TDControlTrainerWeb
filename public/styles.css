@@ -399,3 +399,42 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .wake-button{background:#181818;font-size:clamp(13px,2.2cqw,28px);min-height:44px;min-width:min(80%,31.25cqw);padding:1cqw 2cqw}
 .wake-button:hover:not(:disabled){background:#303030}
 @media(forced-colors:active){.sleep-dialog,.wake-button{background:Canvas;color:CanvasText;border-color:CanvasText}.sleep-dialog-shade{background:Canvas}.sleep-screen{background:#000;color:white;forced-color-adjust:none}.sleep-dialog-button:disabled{background:Canvas;color:GrayText;border-color:GrayText}}
+
+/* Chapter 6: independent, labelled keyboard training diagram. */
+.keyboard-practice{position:absolute;inset:2.4%;display:flex;flex-direction:column;gap:1cqw;color:#f4f8fd;background:#172b40;border:1px solid #8fa8c2;border-radius:.8cqw;padding:1.2cqw;overflow:hidden}
+.keyboard-editor{flex:0 0 17%;min-height:0;background:#f6f8fc;color:#172b40;border-radius:.45cqw;padding:.7cqw 1.2cqw;display:flex;flex-direction:column;justify-content:center;gap:.2cqw;overflow:hidden}
+.keyboard-editor-label{font-weight:700;font-size:1.35cqw}
+.keyboard-text{white-space:pre-wrap;min-height:1.4em;font-size:2.3cqw;font-weight:600;line-height:1.1}
+.keyboard-board{flex:1;min-height:0;display:flex;flex-direction:column;gap:.7cqw;border:1px solid #8199b0;border-radius:.7cqw;padding:.8cqw;background:#101a2a}
+.keyboard-board-header{display:flex;justify-content:space-between;align-items:center;font-size:1.45cqw;font-weight:700;min-height:0;line-height:1.1;color:#d6e6f5}
+.keyboard-mode{color:#c2d8ed;font-weight:500}
+.keyboard-row,.keyboard-context,.keyboard-predictions{display:flex;flex:1;min-height:0;gap:.65cqw;align-items:stretch;justify-content:center}
+.keyboard-key{display:flex;flex:1 1 0;align-items:center;justify-content:center;gap:.45cqw;min-width:0;min-height:0;padding:.4cqw .25cqw;border:1px solid #90a8c1;border-radius:.55cqw;background:#213a53;color:#f4f8fd;text-align:center;font-size:1.9cqw;font-weight:650;line-height:1.12;overflow-wrap:anywhere}
+.keyboard-key[data-wide]{flex:3}
+.keyboard-context .keyboard-key,.keyboard-row:last-of-type .keyboard-key{font-size:1.5cqw}
+.keyboard-context .keyboard-key{max-width:30cqw}
+.keyboard-context img{width:2.7cqw;height:2.7cqw;object-fit:contain;flex:none}
+.keyboard-predictions[data-review]{outline:.4cqw solid #50d9ff;outline-offset:.15cqw;border-radius:.55cqw;box-shadow:0 0 .9cqw #50d9ff88}
+.keyboard-practice button.keyboard-key:disabled{opacity:1;color:#f4f8fd;background:#213a53;border:1px solid #90a8c1;box-shadow:none}
+.keyboard-practice button.keyboard-expected:not(:disabled){border:.5cqw solid var(--gold);box-shadow:0 0 .9cqw #ffc94fcc;background:#273f57;color:#fff;min-height:0}
+.keyboard-practice button.keyboard-expected:focus-visible{outline:3px dashed #fff;outline-offset:-5px}
+.keyboard-practice [hidden]{display:none!important}
+.keyboard-practice[data-moved="true"] .keyboard-editor{order:2}
+.keyboard-practice[data-resized="true"] .keyboard-board{flex:0 1 70%;width:90%;align-self:center}
+.keyboard-practice[data-paused="true"]{border-bottom:.7cqw solid #ff9d23}
+.keyboard-practice[data-trace="true"] .keyboard-board-header::after{content:"";width:2.2cqw;height:2.2cqw;flex:none;border:.22cqw solid #a5b3c7;border-radius:50%}
+.keyboard-practice[data-trace="false"] .keyboard-board-header::after{content:none}
+.scroll-layout .keyboard-practice .keyboard-key{font-size:1.9cqw}
+@media(forced-colors:active){
+  .keyboard-practice,.keyboard-editor,.keyboard-board,.keyboard-key{background:Canvas;color:CanvasText;border-color:CanvasText}
+  .keyboard-practice button.keyboard-expected:not(:disabled){outline:3px dashed Highlight;outline-offset:-3px;box-shadow:none}
+}
+/* At compact desktop sizes, reserve a full-size target for the active row.
+   Narrow screens instead receive the full-size reflow control. */
+.lesson-view:not(.scroll-layout) .keyboard-row:has(.keyboard-expected),
+.lesson-view:not(.scroll-layout) .keyboard-context:has(.keyboard-expected),
+.lesson-view:not(.scroll-layout) .keyboard-predictions:has(.keyboard-expected){min-height:44px}
+.keyboard-key[data-icon="true"] img{width:2.65cqw;height:2.65cqw;object-fit:contain;flex:none}
+.keyboard-row .keyboard-key[data-icon="true"]{flex-direction:column;gap:.15cqw;font-size:1.18cqw}
+.keyboard-row .keyboard-key[data-wide="true"] img{width:6cqw;height:1.2cqw}
+.keyboard-context .keyboard-key[data-icon="true"]{flex-direction:column;gap:.15cqw}

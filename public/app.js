@@ -290,7 +290,7 @@
   function advance(source) {
     if(!active) return;
     const page=active.pages[index];
-    if(source!==(page.action||'next')) return;
+    if(source!==(page.action||'next') && !(source==='next'&&page.action==='keyboard-exercise'&&lessonView?.scene.keyboardDone)) return;
     if(index+1<active.pages.length){index++;renderLesson();}
     else complete();
   }
@@ -338,6 +338,9 @@
     }
     if(['sleep-confirmation','device-sleeping','wake-device'].includes(page.scene)){
       scene.append(desktop);renderSleepScene(page,scene,desktop,perform);return scene;
+    }
+    if(page.scene==='keyboard'){
+      scene.append(desktop);renderKeyboard(page,scene,desktop,perform);return scene;
     }
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page,scene.reviewItems,perform));
@@ -401,8 +404,8 @@
         if(!page.action)scene.reviewItems.push({tool,item});
         strip.append(item);
       }
-      if(page.action==='dashboard'||page.action==='pause'){
-        const label=el('span','menu-action-label','Select: '+(page.action==='pause'?'Pause Gaze':'Dashboard'));
+      if(['dashboard','pause','keyboard'].includes(page.action)){
+        const label=el('span','menu-action-label','Select: '+(tools.find(tool=>tool.id===page.action).label));
         label.setAttribute('aria-hidden','true');
         strip.append(label);
       }
@@ -424,10 +427,124 @@
     }
     if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
     if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
+    if(page.action==='keyboard')scene.append(btn('Select Keyboard',()=>perform('keyboard'),'reflow-action action'));
     if(page.action==='pause')scene.append(btn('Select Pause Gaze',()=>perform('pause'),'reflow-action action'));
     if(page.action==='resume')scene.append(btn('Select Resume Gaze',()=>perform('resume'),'reflow-action action'));
     if(page.scene==='menu'&&!page.action)scene.reflowItems=appendReflowTools(scene,tools,page);
     return scene;
+  }
+  // Guided keyboard diagram: no document key handlers, external prediction
+  // services or persistent typed text. Each exercise owns its small state.
+  function renderKeyboard(page,scene,desktop,perform){
+    scene.keyboardPractice=true;
+    const panel=el('section','keyboard-practice');
+    panel.setAttribute('aria-label','Simulated keyboard practice');
+    const editor=el('div','keyboard-editor');
+    editor.append(el('div','keyboard-editor-label','Practice text'));
+    const output=el('div','keyboard-text');
+    output.setAttribute('role','status');output.setAttribute('aria-live','polite');
+    let text=page.initial||'',step=0,shifted=false,locked=false,paused=false,trace=true;
+    const sequence=page.keys||[];
+    const displayed=()=>text||'';
+    const updateText=()=>{
+      output.textContent=displayed()+'▏';
+      output.setAttribute('aria-label',text?'Practice text: '+text.replace(/\n/g,' New line '):'Practice text is empty');
+    };
+    updateText();editor.append(output);panel.append(editor);
+    const board=el('div','keyboard-board');
+    const header=el('div','keyboard-board-header');header.append(el('span','','Keyboard practice'),el('span','keyboard-mode',page.layout==='numbers'?'Numbers':page.layout==='symbols'?'Characters':page.layout==='function'?'Function keys':'Letters'));
+    board.append(header);
+    const rows=page.layout==='numbers'?
+      [['1','2','3','4','5','6','7','8','9','0'],['@','#','$','%','&','*','-','+','(',')'],['ABC','!?','Space','Backspace','Enter']]:
+      page.layout==='symbols'?
+      [['!','?','"',"'",':',';','/','\\','[',']'],['<','>','=','_','~','^','|','{','}','€'],['ABC','123','Space','Backspace','Enter']]:
+      page.layout==='function'?
+      [['Esc','F1','F2','F3','F4','F5','F6'],['F7','F8','F9','F10','F11','F12','Tab'],['ABC','123','Ctrl','Alt','Space','Enter']]:
+      [['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['Shift','z','x','c','v','b','n','m','Backspace'],['Caps Lock','123','Space','Delete Word','Enter']];
+    const refs=[];
+    const icons={'Keyboard Menu':'key-more','Help':'help','Notepad':'notepad','Pause Gaze':'pause','Resume Gaze':'resume','Close Keyboard':'close',
+      'Shift':'key-shift','Space':'key-space','Backspace':'key-backspace','Delete Word':'key-delete-word','Tab':'key-tab',
+      'Hide Trace':'keyboard-trace','Show Trace':'keyboard-trace','Move Keyboard':'keyboard-move-up','Resize Keyboard':'keyboard-resize','Language':'keyboard-language'};
+    let alternative=null;
+    function refresh(){
+      for(const ref of refs){
+        const expected=sequence[step]===ref.key;
+        const shown=ref.key==='Hide Trace'?trace:ref.key==='Show Trace'?!trace:ref.key==='Pause Gaze'?!paused:ref.key==='Resume Gaze'?paused:true;
+        if(ref.key.length===1&&/[a-z]/.test(ref.key)){ref.label.textContent=shifted||locked?ref.key.toUpperCase():ref.key;ref.node.setAttribute('aria-label',ref.label.textContent);}
+        ref.node.hidden=!shown;
+        if(!shown)ref.node.setAttribute('hidden','');else ref.node.removeAttribute('hidden');
+        if(ref.interactive){
+          ref.node.disabled=!expected;
+          ref.node.className='keyboard-key'+(expected?' keyboard-expected':'');
+        }
+        if(ref.interactive&&(ref.key==='Shift'||ref.key==='Caps Lock'))ref.node.setAttribute('aria-pressed',String(ref.key==='Shift'?shifted:locked));
+      }
+      if(alternative&&step<sequence.length){
+        const key=sequence[step];
+        alternative.textContent='Select '+(key.length===1?key.toUpperCase():key);
+      }
+      panel.setAttribute('data-trace',String(trace));panel.setAttribute('data-paused',String(paused));
+    }
+    function choose(key){
+      if(lessonView?.scene!==scene||sequence[step]!==key)return;
+      text=page.samples?.[step]??text;
+      if(key==='Shift')shifted=!shifted;else if(key==='Caps Lock')locked=!locked;
+      else if(key.length===1&&shifted)shifted=false;
+      if(key==='Hide Trace')trace=false;else if(key==='Show Trace')trace=true;
+      if(key==='Pause Gaze')paused=true;else if(key==='Resume Gaze')paused=false;
+      step++;updateText();
+      if(step===sequence.length){
+        refresh();
+        scene.keyboardDone=true;
+        if(key==='Move Keyboard')panel.setAttribute('data-moved','true');
+        if(key==='Resize Keyboard')panel.setAttribute('data-resized','true');
+        if(key==='Close Keyboard')board.setAttribute('hidden','');
+        if(alternative){alternative.disabled=true;alternative.textContent='Exercise complete';}
+        const nextButton=lessonView?.nextButton;
+        if(nextButton){nextButton.disabled=false;nextButton.className='primary action';nextButton.removeAttribute('aria-describedby');nextButton.focus();}
+        announce('Exercise complete. Select Next to continue.');
+        return;
+      }
+      refresh();
+      // Preserve access for switch/keyboard users without moving the pointer.
+      const next=refs.find(ref=>ref.key===sequence[step]);
+      if(main.className.includes('scroll-layout'))alternative?.focus();
+      else next?.node.focus();
+    }
+    function addKey(container,key,control=false){
+      const interactive=sequence.includes(key);
+      const node=interactive?btn('',()=>choose(key),'keyboard-key'):el('span','keyboard-key');
+      const label=el('span','keyboard-key-label',key);
+      if(icons[key]){
+        node.setAttribute('data-icon','true');
+        const img=el('img');img.setAttribute('src','assets/tdcontrol/'+icons[key]+'.svg?v=1');img.setAttribute('alt','');node.append(img);
+      }
+      node.append(label);node.setAttribute('aria-label',key);
+      if(key==='Space')node.setAttribute('data-wide','true');
+      if(key==='Delete Word')label.textContent='Delete Word';
+      refs.push({node,label,key,interactive});container.append(node);
+    }
+    if(page.predictions){
+      const predictionRow=el('div','keyboard-predictions');predictionRow.setAttribute('aria-label','Example word predictions');
+      for(const word of page.predictions)addKey(predictionRow,word);
+      if(page.highlight==='prediction')predictionRow.setAttribute('data-review','true');
+      board.append(predictionRow);
+    }
+    for(const keys of rows){const row=el('div','keyboard-row');for(const key of keys)addKey(row,key);board.append(row);}
+    const menu=el('div','keyboard-context');menu.setAttribute('aria-label','Keyboard contextual controls');
+    if(page.context){
+      const controls=page.overview?['Help','Notepad','Language','Close Keyboard']:
+        ['Hide Trace','Show Trace','Move Keyboard','Resize Keyboard','Pause Gaze','Resume Gaze','Close Keyboard'];
+      for(const key of controls)addKey(menu,key,true);
+    }else addKey(menu,'Keyboard Menu',true);
+    board.append(menu);panel.append(board);desktop.append(panel);
+    if(page.moved)panel.setAttribute('data-moved','true');
+    if(page.resized)panel.setAttribute('data-resized','true');
+    if(sequence.length){
+      alternative=btn('',()=>choose(sequence[step]),'reflow-action action keyboard-alternative');
+      scene.append(alternative);
+    }
+    refresh();
   }
   // A local silent video in an illustrative browser window. No embed, external
   // player, audio, network API or playback state persists beyond this scene.
@@ -706,7 +823,7 @@
       const coachBounds=coach.getBoundingClientRect();
       const sceneBounds=view.scene.getBoundingClientRect();
       const desktopWidth=view.scene.children[0]?.getBoundingClientRect()?.width;
-      const crampedAction=view.hasActions && desktopWidth>0 && desktopWidth<400;
+      const crampedAction=view.hasActions && desktopWidth>0 && desktopWidth<(view.scene.keyboardPractice?640:400);
       if(narrow.matches || crampedAction || overflows(coach) || overflows(copy) || overflows(controls) ||
          coachBounds.bottom>controlBounds.top+2 || sceneBounds.bottom>controlBounds.top+2 ||
          controlBounds.bottom>window.innerHeight+2){
