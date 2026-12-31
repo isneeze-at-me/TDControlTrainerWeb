@@ -1054,7 +1054,11 @@ test('Chapter 8 ports all eleven desktop mode lessons with automatic source-time
   app.tick(4000);assert.equal(icon('mode-xbox-a').attrs['data-selected'],'true');
   next();assert.equal(app.timerCount(),0);assert(find('mode-overlays-overview'));
   assert.equal(app.nodes().filter(e=>e.className==='mode-overlays-row').length,3);
-  assert(app.has('Available on TD I-Series devices only'));assert(app.has('Overview only — no simulated overlay.'));
+  assert(app.has('Available on TD I-Series devices only'));assert(app.has('Illustration only — not the actual overlay.'));
+  const steps=app.nodes().filter(e=>e.className==='mode-overlays-row');
+  assert.deepEqual(steps.map(e=>e.children[0].textContent),['1','2','3']);
+  assert.deepEqual(steps.map(e=>e.children[1].textContent),['Open an app','Choose its overlay','Look at a hotspot']);
+  assert(app.has('Other examples: full-screen YouTube and Tetr.io.'));
   next();assert(!demo());next();next();assert.equal(app.progress(),'Page 11 of 11');
   next();assert.equal(app.ids.main.className,'menu-view');assert.equal(app.ids.announcement.textContent,'');
   assert(JSON.parse(app.storage.get(key)).completed.includes(8));
