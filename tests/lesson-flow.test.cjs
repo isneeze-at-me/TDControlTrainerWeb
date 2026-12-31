@@ -1037,9 +1037,9 @@ test('Chapter 8 ports all eleven desktop mode lessons with automatic source-time
   app.tick(2100);assert.match(caption(),/performed/);
   app.tick(2100);assert.match(caption(),/Step 1/);
   assert.equal(app.timerCount(),1);
-  next();assert.equal(demo().attrs['data-mode'],'continuous');assert(icon('mode-right-click').hidden);
-  app.tick(2100);assert(!icon('mode-right-click').hidden);
-  app.tick(2500);assert(icon('mode-right-click').hidden);assert(!find('mode-context-example').hidden);
+  next();assert.equal(demo().attrs['data-mode'],'continuous');assert(icon('mode-left-click').hidden);
+  app.tick(2100);assert(!icon('mode-left-click').hidden);
+  app.tick(2500);assert(icon('mode-left-click').hidden);assert(!find('mode-file-selection').hidden);
   next();assert.equal(demo().attrs['data-mode'],'repeat');
   assert(!app.nodes().some(e=>e.className==='mode-icon'));app.tick(2700);assert(find('mode-trace').hidden);
   app.tick(5600);assert.match(caption(),/dwell-interactive/);assert(!find('mode-trace').hidden);
@@ -1153,4 +1153,34 @@ test('Repeat Click demo centers the trace on each key and types exactly once per
   app.tick(3000);centered('S');assert.equal(message.textContent,'YE');
   app.tick(1000);assert.equal(message.textContent,'YES');centered('S');assert(!trace.hidden);
   app.tick(1600);assert.equal(message.textContent,'');centered('Y');
+});
+
+test('Continuous Mode changes from repeated Left Click to Double Click via its dedicated Off-Screen Menu',()=>{
+  const app=boot();app.ids.speech.click();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();
+  for(let i=0;i<3;i++)app.button('Next').click();
+  const menu=app.nodes().find(e=>e.className==='mode-continuous-menu');
+  const tools=menu.children.filter(e=>e.className==='mode-icon mode-continuous-tool');
+  assert.deepEqual(tools.map(e=>e.attrs['data-icon']),['help','mode-fine-tune','mode-left-click','mode-drag-drop','mode-hold-drag','mode-double-click','pause','close']);
+  const left=tools[2],double=tools[5];
+  const actions=app.nodes().filter(e=>e.className==='mode-icon');
+  const [leftAction,doubleAction]=actions;
+  const selection=app.nodes().filter(e=>e.className==='mode-file-selection');
+  const fileWindows=app.nodes().filter(e=>e.className==='switcher-window switcher-front');
+  assert(menu.hidden);assert(leftAction.hidden&&doubleAction.hidden);
+  app.tick(2100);assert(!leftAction.hidden);
+  app.tick(2500);assert(!selection[0].hidden&&leftAction.hidden);
+  app.tick(3500);assert(!leftAction.hidden);
+  app.tick(2500);assert(!selection[1].hidden&&leftAction.hidden);
+  app.tick(3100);assert(!menu.hidden);
+  assert.equal(left.attrs['data-active'],'true');assert.equal(double.attrs['data-active'],'false');
+  assert.match(left.children[0].attrs.src,/mode-left-click-dark\.svg/);
+  app.tick(2500);assert(!menu.hidden);
+  assert.equal(left.attrs['data-active'],'false');assert.equal(double.attrs['data-active'],'true');
+  assert.match(double.children[0].attrs.src,/mode-double-click-dark\.svg/);
+  app.tick(1600);assert(menu.hidden);assert(doubleAction.hidden);
+  app.tick(1900);assert(!doubleAction.hidden&&leftAction.hidden);
+  app.tick(2400);assert(doubleAction.hidden);assert(fileWindows[0].hidden&&!fileWindows[1].hidden);
+  app.tick(2000);assert(!fileWindows[0].hidden&&fileWindows[1].hidden);
+  assert.equal(left.attrs['data-active'],'true');assert(menu.hidden);
 });

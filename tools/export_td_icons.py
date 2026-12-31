@@ -32,6 +32,9 @@ KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
         'mode-activator': ('RadialMenu',0x7b),
         'mode-scroll': ('Scroll',0x82),
         'mode-drag-drop': ('DragDrop',0x2b),
+        'mode-hold-drag': ('HoldAndDrag',0x41),
+        'mode-left-click-dark': ('LeftClick',0x53),
+        'mode-double-click-dark': ('DoubleClick',0x24),
         'mode-fine-tune': ('FineTune',0x3e),
         'mode-double-click': ('DoubleClick',0x25),
         'mode-shift': ('ModifierShift',0x5b),
@@ -155,7 +158,7 @@ def convert(data,destination):
     entries=resources(data);ordered=sorted(v[0] for v in entries.values())
     destination.mkdir(parents=True,exist_ok=True)
     for name,(key,keyid) in KEYS.items():
-        variant='Accent' if name=='pause-accent' else 'Light'
+        variant='Accent' if name=='pause-accent' else 'Dark' if name.endswith('-dark') else 'Light'
         name_bytes=f'Icon.{key}.{variant}'.encode()
         assert bytes([len(name_bytes)+4])+struct.pack('<H', keyid)+bytes([len(name_bytes)])+name_bytes in data[:KEY_START]
         offset,refs=entries[keyid]

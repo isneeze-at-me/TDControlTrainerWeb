@@ -657,7 +657,7 @@
       if(page.modeNarration)scene.modeOverviewRows.push({row,text:name+'. '+description});
     });
   }
-  // 12-second automatic loops, with stable visual nodes and a maximum 12.5 Hz
+  // Automatic loops, with stable visual nodes and a maximum 12.5 Hz
   // update rate, rather than rebuilding the desktop at every animation tick.
   function renderModeDemo(page,scene,desktop){
     const mode=page.mode,panel=el('section','mode-demo');
@@ -671,7 +671,7 @@
     caption.setAttribute('aria-live','off');panel.append(caption);
     const largeCaption=el('p','mode-caption-reflow');largeCaption.setAttribute('aria-hidden','true');scene.append(largeCaption);
     const dots=el('div','mode-phase-dots');dots.setAttribute('aria-hidden','true');
-    if(!['interaction','gamepad'].includes(mode))for(let i=0;i<3;i++)dots.append(el('span'));
+    if(!['interaction','gamepad'].includes(mode))for(let i=0;i<(mode==='continuous'?4:3);i++)dots.append(el('span'));
     panel.append(dots);
     function node(cls,x,y,w,h,parent=visual){
       const n=switcherPlace(el('div',cls),x,y,w,h);parent.append(n);return n;
@@ -710,19 +710,67 @@
         return t<2.6?'Step 1: Look at the Documents folder and hold your gaze.':t<5?'Step 2: Look at the Activator to open the Interaction Menu.':t<8?'Step 3: The center circle magnifies the target. Choose an action.':t<10?'Select Double-click to open the Documents folder.':'The selected action is performed and the Interaction Menu closes.';
       };
     }else if(mode==='continuous'){
-      windows.explorer(260,185,true);
-      const trace=circle('mode-trace',325,365,120);
-      const action=icon('mode-right-click',590,330,64);
-      const context=node('mode-context-example',475,365,155,100);
-      context.append(el('span','','Open'),el('span','','Properties'));
+      // The independent desktop chapter's ContinuousFiles and ContinuousMenu
+      // examples (manual v1.2 §§3.3.3.1, 4.4.1.2–3). The example uses a
+      // customized menu; the set of actions varies with the user's settings.
+      switcherPlace(caption,135,12,1010,88);
+      const files=windows.windowFrame('Documents — File Explorer',260,120,840,460,true);
+      windows.block(files,2,40,836,418,'mode-continuous-desktop');
+      windows.label(files,'Home  ›  Documents',25,47,750,45,23);
+      const selections=[];
+      for(let i=0;i<3;i++){
+        const x=210+i*180;
+        selections.push(windows.block(files,x-70,130,140,154,'mode-file-selection'));
+        if(i<2)windows.block(files,x-34,155,68,88,'mode-file-paper');
+        else windows.block(files,x-43,160,86,70,'switcher-folder-art');
+        windows.label(files,['Notes.txt','Ideas.txt','Archive'][i],x-75,245,150,32,20,'switcher-folder-label');
+      }
+      const archive=windows.windowFrame('Archive — File Explorer',260,120,840,460,true);
+      windows.block(archive,2,40,836,418,'mode-continuous-desktop');
+      windows.label(archive,'Documents  ›  Archive',25,47,750,45,23);
+      windows.label(archive,'This folder is empty.',150,175,490,45,25);
+      const trace=circle('mode-trace',325,320,120);
+      const left=icon('mode-left-click',595,285,64);
+      const double=icon('mode-double-click',955,285,64);
+      const menu=el('div','mode-continuous-menu');visual.append(menu);
+      node('mode-continuous-bar',300,601,680,88,menu);
+      for(const x of [402,878])node('mode-continuous-divider',x,613,1,64,menu);
+      const items=[['help',170],['mode-fine-tune',344],['mode-left-click',464],['mode-drag-drop',584],['mode-hold-drag',704],['mode-double-click',824],['pause',936],['close',1110]];
+      const menuButtons=new Map(items.map(([asset,x])=>[asset,icon(asset,x,645,64,'mode-icon mode-continuous-tool',menu)]));
+      const gaze=circle('mode-trace',640,710,36,menu);
+      function selectedMenuIcon(asset,selected){
+        const n=menuButtons.get(asset),img=n.children[0];
+        if(n.continuousActive===selected)return;
+        n.continuousActive=selected;n.setAttribute('data-active',String(selected));
+        img.setAttribute('src','assets/tdcontrol/'+asset+(selected?'-dark':'')+'.svg?v=1');
+      }
       frame=t=>{
-        const item=t<6?0:1,local=t-item*6,target=item===0?475:650,start=item===0?325:475;
-        const x=start+(target-start)*Math.min(1,local);
-        move(trace,x,365,120);
-        move(action,target+(target<640?115:-115),330,64);
-        visible(action,local>=2&&local<4.5);mark(action,local>=3.8);
-        context.style.left=(target/12.8)+'cqw';visible(context,local>=4.5);
-        return local<2?(item===0?'Look at an item and hold your gaze. No action button is visible yet.':'Move to another item and hold your gaze again.'):local<4.5?'Only the selected Right-click button appears. Look at it to activate the action.':'Right-click is performed and the action button disappears.';
+        const inMenu=t>=13.5&&t<17.5,changing=t>=12&&t<17.5,opened=t>=22;
+        const item=t<6?0:t<12?1:2,local=t-(item===0?0:item===1?6:17.5);
+        const target=470+item*180,start=item===0?325:item===1?470:650;
+        const f=Math.max(0,Math.min(1,local));
+        const x=changing?650+(640-650)*Math.min(1,(t-12)/1.5):start+(target-start)*f;
+        const y=changing?320+400*Math.min(1,(t-12)/1.5):320;
+        move(trace,x,y,120);
+        visible(trace,!inMenu&&!opened);
+        visible(files.windowFrame,!opened);visible(archive.windowFrame,opened);
+        selections.forEach((n,i)=>visible(n,(i===0&&t>=4.5&&t<10.5)||(i===1&&t>=10.5&&!opened)));
+        move(left,target+125,285,64);
+        visible(left,t<12&&local>=2&&local<4.5);mark(left,t<12&&local>=3.8);
+        visible(double,t>=19.5&&t<22);mark(double,t>=21.3);
+        visible(menu,inMenu);visible(dots,!inMenu);
+        selectedMenuIcon('mode-left-click',t<16);
+        selectedMenuIcon('mode-double-click',t>=16);
+        const approach=Math.max(0,Math.min(1,(t-13.5)/1.4));
+        move(gaze,640+(824-640)*approach,710+(645-710)*approach,36);
+        visible(gaze,inMenu&&t<16);
+        if(t<12)return local<2?(item===0?'Look at a file and hold your gaze.':'Look at another file. Left Click is still selected.'):local<4.5?'Select the Left Click button that appears.':'The file is selected. The action button disappears.';
+        if(t<13.5)return 'To change actions, look below the middle of the screen.';
+        if(t<16)return 'The Continuous Mode menu opens. Look at Double Click to change the action.';
+        if(t<17.5)return 'Double Click turns yellow. It is now your selected action.';
+        if(t<19.5)return 'Look at the Archive folder and hold your gaze.';
+        if(t<22)return 'Select the Double Click button to open the folder.';
+        return 'The folder opens. Double Click remains selected until you change it.';
       };
     }else if(mode==='repeat'){
       const talk=windows.talk(260,155,true,'');
@@ -808,9 +856,10 @@
     let timer=null,elapsed=0,disposed=false,paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
     let firstLoop=true,captionNarration=saved.speak,spokenCaption='',captionVoice=false;
     const buttons=[];
-    const boundaries=mode==='interaction'?[0,2.6,5,8,10,12]:mode==='continuous'?[0,2,4.5,6,8,10.5,12]:mode==='drawing'?[0,2,4,7,8.5,11,12]:[0,4,8,12];
+    const duration=mode==='continuous'?24:12;
+    const boundaries=mode==='interaction'?[0,2.6,5,8,10,12]:mode==='continuous'?[0,2,4.5,6,8,10.5,12,13.5,16,17.5,19.5,22,24]:mode==='drawing'?[0,2,4,7,8.5,11,12]:[0,4,8,12];
     function paint(){
-      const message=frame(elapsed),p=Math.min(2,Math.floor(elapsed/4));
+      const message=frame(elapsed),p=mode==='continuous'?Math.min(3,Math.floor(elapsed/6)):Math.min(2,Math.floor(elapsed/4));
       if(message!==currentCaption){caption.textContent=largeCaption.textContent=currentCaption=message;}
       if(p!==phase){phase=p;Array.from(dots.children).forEach((n,i)=>n.setAttribute('data-current',String(i===p)));}
     }
@@ -835,9 +884,9 @@
         if(elapsed===0&&firstLoop&&captionNarration&&(synth?.speaking||synth?.pending)){resume();return;}
         readCaption();
         let next=elapsed+.08;
-        const boundary=boundaries.find(b=>b>elapsed)??12;
+        const boundary=boundaries.find(b=>b>elapsed)??duration;
         if(firstLoop&&captionNarration&&saved.speak&&(synth?.speaking||synth?.pending)&&next>=boundary)next=Math.max(elapsed,boundary-.001);
-        if(next>=12){firstLoop=false;next%=12;}
+        if(next>=duration){firstLoop=false;next%=duration;}
         elapsed=next;paint();resume();
       },80);
     }
