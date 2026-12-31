@@ -628,18 +628,24 @@
       const n=switcherPlace(el('div',cls,text),x,y,w,h);panel.append(n);return n;
     }
     if(overlay){
-      const icon=switcherPlace(el('img','mode-overlays-icon'),594,30,92,92);
+      // A conceptual walkthrough, not an imitation of an unverified overlay.
+      const icon=switcherPlace(el('img','mode-overlays-icon'),600,23,80,80);
       icon.setAttribute('src','assets/tdcontrol/mode-overlays.svg?v=1');icon.setAttribute('alt','');panel.append(icon);
-      line('Overlays Mode',120,130,1040,52,'mode-overlays-title');
-      line('Available on TD I-Series devices only',120,184,1040,45,'mode-overlays-hardware');
-      line('Application-specific hotspots let you perform assigned actions with your eyes.',125,240,1030,62,'mode-overlays-copy');
-      const rows=[['Demo Windows Calculator','Operate calculator buttons.'],['Demo YouTube','Control full-screen video.'],['Demo Tetr.io','Control game actions.']];
-      rows.forEach(([name,use],i)=>{
-        const row=switcherPlace(el('div','mode-overlays-row'),150,318+i*79,980,68);
-        row.append(el('strong','',name),el('span','',use));panel.append(row);
+      line('Overlays Mode',120,110,1040,52,'mode-overlays-title');
+      line('Available on TD I-Series devices only',120,164,1040,40,'mode-overlays-hardware');
+      line('A hotspot is an area you activate by looking at it.',125,215,1030,48,'mode-overlays-copy');
+      const rows=[
+        ['Open an app','For example, Windows Calculator.'],
+        ['Choose its overlay','Select the matching overlay in TD Control.'],
+        ['Look at a hotspot','The action happens, such as entering a number.']
+      ];
+      rows.forEach(([action,example],i)=>{
+        const row=switcherPlace(el('div','mode-overlays-row'),120,278+i*100,1040,90);
+        row.append(el('span','mode-overlay-step-number',String(i+1)),el('strong','',action),el('span','',example));
+        panel.append(row);
       });
-      line('Open the application first, then select its matching overlay.',135,565,1010,55,'mode-overlays-copy');
-      line('Overview only — no simulated overlay.',135,635,1010,40,'mode-overlays-note');return;
+      line('Other examples: full-screen YouTube and Tetr.io.',135,590,1010,48,'mode-overlays-copy');
+      line('Illustration only — not the actual overlay.',135,649,1010,36,'mode-overlays-note');return;
     }
     const box=switcherPlace(el('div','mode-overview-box'),95,48,1090,620);panel.append(box);
     const rows=[
