@@ -1023,7 +1023,7 @@ test('Chapter 8 ports all eleven desktop mode lessons with automatic source-time
   const find=cls=>app.nodes().find(e=>e.className===cls);
   const demo=()=>find('mode-demo');
   assert.equal(app.progress(),'Page 1 of 11');assert.equal(app.nodes().filter(e=>e.className==='mode-overview-row').length,6);
-  next();assert(app.has('Example: only Continuous Mode enabled'));
+  next();assert(app.has('Example: only Continuous Mode enabled'));assert.equal(app.highlight().length,1);assert.equal(app.highlight()[0].attrs['aria-label'],'Continuous Mode, highlighted');
   next();assert.equal(demo().attrs['data-mode'],'interaction');
   assert.match(caption(),/Step 1/);assert.equal(app.timerCount(),1);
   assert(icon('mode-activator').hidden);
