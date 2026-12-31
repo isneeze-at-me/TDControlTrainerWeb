@@ -75,7 +75,9 @@ function runChapter(chapter,record){
     if(a==='reveal')button('↓  Look Below the Screen').click();
     else if(a==='dashboard'||a==='pause')nodes().find(n=>n.className==='tool tool-action action').click();
     else if(a==='resume')nodes().find(n=>n.className==='tool tool-action action resume-tool').click();
-    else if(a==='calibrate')nodes().find(n=>n.className==='dashboard-tool dashboard-action action').click();
+    else if(a==='calibrate'||a==='sleep')nodes().find(n=>n.className==='dashboard-tool dashboard-action action').click();
+    else if(a==='confirm-sleep')button('Sleep').click();
+    else if(a==='wake-device')button('⏻  Power button').click();
     else if(a==='start-calibration')button('Calibrate').click();
     else if(a==='close-calibration')button('Close').click();
     else if(a==='center-target'||a==='corner-targets')for(const target of nodes().filter(n=>n.className==='calibration-target action'))target.click();

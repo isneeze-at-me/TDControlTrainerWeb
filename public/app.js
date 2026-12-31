@@ -101,7 +101,7 @@
   };
   // Use the existing TD Control artwork where a chapter corresponds to a
   // tool; other chapters use descriptive, trainer-only pictograms.
-  const chapterToolIcons={2:'dashboard',3:'calibrate',4:'pause',6:'keyboard',7:'switcher',10:'continuous'};
+  const chapterToolIcons={2:'dashboard',3:'calibrate',4:'pause',5:'sleep',6:'keyboard',7:'switcher',10:'continuous'};
   const chapterPictograms={
     1:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 20h8 M12 16v4"/><path stroke="#FFD267" d="m9 10 3 3 3-3"/>',
     3:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" stroke="#FFD267"/><path d="M12 1v4 M12 19v4 M1 12h4 M19 12h4"/>',
@@ -336,12 +336,16 @@
       renderCalibration(page,scene,desktop,perform);
       return scene;
     }
+    if(['sleep-confirmation','device-sleeping','wake-device'].includes(page.scene)){
+      scene.append(desktop);renderSleepScene(page,scene,desktop,perform);return scene;
+    }
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page,scene.reviewItems,perform));
       const reviewed=dashboardTools.find(tool=>tool.id===page.highlight);
       if(reviewed){scene.reviewCue=simulationCue((page.action?'Select: ':'Review: ')+reviewed.label);desktop.append(scene.reviewCue);}
       scene.append(desktop);
       if(page.action==='calibrate')scene.append(btn('Select Quick Calibration',()=>perform('calibrate'),'reflow-action action'));
+      else if(page.action==='sleep')scene.append(btn('Select Sleep',()=>perform('sleep'),'reflow-action action'));
       else scene.reflowItems=appendReflowTools(scene,dashboardTools,page);
       return scene;
     }
@@ -495,6 +499,37 @@
     }
     panel.append(layout);
     return panel;
+  }
+  // Sleep and wake are lesson transitions only. No power-management API,
+  // screen lock, wake lock, eye tracker setting, or real device input is used.
+  function renderSleepScene(page,scene,desktop,perform){
+    if(page.scene==='sleep-confirmation'){
+      const behind=renderDashboard({},[],()=>{});
+      behind.setAttribute('aria-hidden','true');behind.setAttribute('inert','');
+      desktop.append(behind);
+      const shade=el('div','sleep-dialog-shade');
+      const panel=el('section','sleep-dialog');panel.setAttribute('aria-label','Simulated Sleep confirmation');
+      panel.append(el('div','sleep-dialog-title','Sleep'),el('p','sleep-dialog-question','Put the device to sleep?'));
+      const row=el('div','sleep-dialog-buttons');
+      const actionable=page.action==='confirm-sleep';
+      const sleep=btn('Sleep',actionable?()=>perform('confirm-sleep'):null,'sleep-dialog-button'+(actionable?' action':''),!actionable);
+      row.append(sleep,btn('Cancel',null,'sleep-dialog-button',true));
+      panel.append(row);shade.append(panel);desktop.append(shade);
+      if(actionable)scene.append(btn('Select Sleep (simulation)',()=>perform('confirm-sleep'),'reflow-action action'));
+      return;
+    }
+    const screen=el('div','sleep-screen');
+    desktop.append(screen);
+    if(page.scene==='device-sleeping'){
+      screen.setAttribute('role','img');screen.setAttribute('aria-label','Black simulated sleeping display. Your real device is still awake.');
+      return;
+    }
+    screen.setAttribute('role','group');screen.setAttribute('aria-label','Simulated wake control');
+    screen.append(el('p','wake-label','Simulated physical wake control'));
+    const wake=btn('⏻  Power button',()=>perform('wake-device'),'wake-button action');
+    wake.setAttribute('aria-label','Simulated power button');
+    screen.append(wake);
+    scene.append(btn('Select simulated power button',()=>perform('wake-device'),'reflow-action action'));
   }
   // Match the desktop trainer's looping examples without a 20 Hz JS tick.
   // Only the currently visible scene may schedule work. The browser paints

@@ -58,7 +58,20 @@ window.TRAINER_CHAPTERS = [
     {title:'Helpful Tip',tip:true,body:"Want your battery to last longer? Pausing eye gaze when you’re reading, watching a video or otherwise not using TD Control can reduce its power consumption and help extend your device’s battery life. Resume gaze whenever you’re ready to interact again.",scene:'practice'},
     {title:'Practice',body:"Try pausing and resuming gaze in real TD Control if you're ready. Make sure the orange line disappears before returning to the trainer.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
   ]},
-  {id:5,title:'Device Sleep',summary:'Learn about sleep and waking your device.'},
+  {id:5,title:'Device Sleep',summary:'Learn about sleep and waking your device.',pages:[
+    {title:'Device Sleep Overview',body:"If you're taking a longer break, Sleep can help save battery power. Unlike Pause Gaze, Sleep turns off the display and stops eye control.",scene:'practice'},
+    {title:'Why Use Sleep?',body:"Use Sleep when you won't need your computer for a while. If you just want to read, watch something or rest your eyes, Pause Gaze is the better choice.",scene:'practice'},
+    {title:'Important Information',warning:true,body:'Before using Sleep, make sure you have a reliable way to wake your device. TD Control cannot wake a sleeping computer using eye gaze. Arrange help if you cannot use a physical wake control.',scene:'practice'},
+    {title:'Open the Off-Screen Menu',body:"Let's practice safely in the trainer.",instruction:'Select Look Below the Screen to open the Off-Screen Menu.',scene:'reveal',action:'reveal'},
+    {title:'Open the Dashboard',body:'Sleep is available in the Dashboard.',instruction:'Select the highlighted Dashboard button.',scene:'menu',highlight:'dashboard',action:'dashboard'},
+    {title:'Sleep',body:'The moon icon opens the Sleep confirmation.',instruction:'Select the highlighted Sleep button.',scene:'dashboard',highlight:'sleep',action:'sleep'},
+    {title:'Sleep Confirmation',body:'Sleep puts the device to sleep. Cancel keeps it awake. This is only a simulation, so your actual device will stay awake.',scene:'sleep-confirmation'},
+    {title:'Confirm Sleep',body:"We're only demonstrating what happens. Your actual computer will stay awake.",instruction:'Select Sleep in the simulated confirmation.',scene:'sleep-confirmation',action:'confirm-sleep'},
+    {title:'Device Sleeping',body:"This dark screen shows what a sleeping device looks like. In real TD Control you couldn't select Next with your eyes while asleep.",instruction:'Here, select Next to learn how to wake it.',scene:'device-sleeping'},
+    {title:'Wake the Device',body:"A real sleeping device needs a way to wake it, such as a physical power button. If you can't operate it, arrange help.",instruction:'Select the simulated power button to see the device wake up.',scene:'wake-device',action:'wake-device'},
+    {title:'Helpful Tip',tip:true,body:'If you need to start using your computer again independently with your eyes, choose Pause Gaze instead of Sleep.',scene:'practice'},
+    {title:'Practice',warning:true,body:"If you have a reliable way to wake your device and you're ready, open the real Dashboard and select Sleep to see the confirmation. Choose Cancel, not Sleep, so you keep eye control. If you're unsure, skip this practice.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
+  ]},
   {id:6,title:'Keyboard',summary:'Practice typing with your eyes.'},
   {id:7,title:'Switcher',summary:'Move between open applications.'},
   {id:8,title:'Interaction Modes',summary:'Explore the different ways to interact.'},
