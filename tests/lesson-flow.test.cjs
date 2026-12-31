@@ -59,7 +59,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,1);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,0);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -1011,4 +1011,77 @@ test('Switcher exposes a large reflow action on a compact screen and ignores sta
   app.button('Select TD Talk').click();
   assert.equal(app.progress(),'Page 5 of 22');
   tile.click();assert.equal(app.progress(),'Page 5 of 22');
+});
+
+test('Chapter 8 ports all eleven desktop mode lessons with automatic source-timed stages',()=>{
+  const app=boot();
+  app.ids.speech.click();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();
+  const next=()=>app.button('Next').click();
+  const caption=()=>app.nodes().find(e=>e.className==='mode-caption').textContent;
+  const icon=id=>app.nodes().find(e=>e.attrs['data-icon']===id);
+  const find=cls=>app.nodes().find(e=>e.className===cls);
+  const demo=()=>find('mode-demo');
+  assert.equal(app.progress(),'Page 1 of 11');assert.equal(app.nodes().filter(e=>e.className==='mode-overview-row').length,6);
+  next();assert(app.has('Example: only Continuous Mode enabled'));
+  next();assert.equal(demo().attrs['data-mode'],'interaction');
+  assert.match(caption(),/Step 1/);assert.equal(app.timerCount(),1);
+  assert(icon('mode-activator').hidden);
+  const trace=find('mode-trace mode-gold-trace'),initialX=trace.style.left;
+  app.tick(800);assert.notEqual(trace.style.left,initialX);
+  app.tick(1900);assert.match(caption(),/Step 2/);assert(!icon('mode-activator').hidden);
+  app.tick(2400);assert.match(caption(),/Step 3/);assert(!find('mode-interaction-menu').hidden);
+  assert.equal(find('mode-background').attrs['data-blur'],'true');
+  assert(app.nodes().some(e=>e.attrs['data-icon']==='mode-fine-tune'));
+  app.tick(3000);assert.equal(icon('mode-double-click').attrs['data-selected'],'true');
+  app.tick(2100);assert.match(caption(),/performed/);
+  app.tick(2100);assert.match(caption(),/Step 1/);
+  assert.equal(app.timerCount(),1);
+  next();assert.equal(demo().attrs['data-mode'],'continuous');assert(icon('mode-right-click').hidden);
+  app.tick(2100);assert(!icon('mode-right-click').hidden);
+  app.tick(2500);assert(icon('mode-right-click').hidden);assert(!find('mode-context-example').hidden);
+  next();assert.equal(demo().attrs['data-mode'],'repeat');
+  assert(!app.nodes().some(e=>e.className==='mode-icon'));app.tick(2700);assert(find('mode-trace').hidden);
+  app.tick(5600);assert.match(caption(),/dwell-interactive/);assert(!find('mode-trace').hidden);
+  next();assert.equal(demo().attrs['data-mode'],'drawing');
+  app.tick(4200);assert(!find('mode-draw-ring').hidden);assert(!find('mode-draw-ring mode-inner-ring').hidden);
+  assert(!icon('close').hidden);
+  app.tick(2000);assert(parseFloat(find('mode-drawn-line').style.width)>0);
+  app.tick(4900);assert(icon('close').hidden);assert.match(caption(),/line is complete/);
+  next();assert.equal(demo().attrs['data-mode'],'gamepad');
+  assert.equal(app.nodes().filter(e=>e.className==='mode-gamepad-icon').length,18);
+  app.tick(5500);assert.equal(icon('mode-xbox-dpad-up').attrs['data-selected'],'true');
+  app.tick(4000);assert.equal(icon('mode-xbox-a').attrs['data-selected'],'true');
+  next();assert.equal(app.timerCount(),0);assert(find('mode-overlays-overview'));
+  assert.equal(app.nodes().filter(e=>e.className==='mode-overlays-row').length,3);
+  assert(app.has('Available on TD I-Series devices only'));assert(app.has('Overview only — no simulated overlay.'));
+  next();assert(!demo());next();next();assert.equal(app.progress(),'Page 11 of 11');
+  next();assert.equal(app.ids.main.className,'menu-view');assert.equal(app.ids.announcement.textContent,'');
+  assert(JSON.parse(app.storage.get(key)).completed.includes(8));
+});
+
+test('Mode animation pauses, honors reduced motion, suspends hidden tabs and releases stale timers',()=>{
+  const open=app=>{app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();app.button('Next').click();app.button('Next').click();};
+  const app=boot();open(app);
+  const caption=()=>app.nodes().find(e=>e.className==='mode-caption').textContent;
+  const initial=caption();app.button('Pause').click();assert.equal(app.timerCount(),0);app.tick(6000);assert.equal(caption(),initial);
+  app.button('Play').click();assert.equal(app.timerCount(),1);app.tick(2800);assert.match(caption(),/Step 2/);
+  app.setHidden(true);assert.equal(app.timerCount(),0);app.tick(5000);assert.match(caption(),/Step 2/);
+  app.setHidden(false);assert.equal(app.timerCount(),1);
+  app.button('Next').click();assert.equal(app.timerCount(),1);app.button('Menu').click();assert.equal(app.timerCount(),0);
+  const reduced=boot(undefined,{},0,{reduced:true,narrow:false,desktopWidth:800});
+  open(reduced);assert.equal(reduced.timerCount(),0);assert(reduced.button('Play'));reduced.button('Play').click();assert.equal(reduced.timerCount(),1);
+});
+
+test('Mode captions use local narration only during the first loop and mute immediately',()=>{
+  const app=boot();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();
+  app.button('Next').click();app.button('Next').click();
+  app.tick(13000);
+  assert.equal(app.spoken.filter(s=>s.startsWith('Step 1:')).length,1);
+  assert.equal(app.spoken.filter(s=>s.startsWith('Step 2:')).length,1);
+  assert.equal(app.spoken.filter(s=>s.startsWith('Step 3:')).length,1);
+  const count=app.spoken.length;app.tick(12000);assert.equal(app.spoken.length,count);
+  app.button('Next').click();app.tick(100);
+  app.ids.speech.click();const muted=app.spoken.length;app.tick(12000);assert.equal(app.spoken.length,muted);
 });

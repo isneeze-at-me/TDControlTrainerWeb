@@ -26,7 +26,35 @@ KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
         'keyboard-move-up': ('MoveKeyboardUp',0x62), 'keyboard-language': ('ChangeKeyboardLanguage',0xaf),
         'keyboard-trace': ('TraceToggle',0xc1),
         'switcher-edit': ('Edit',0x2e), 'switcher-done': ('CheckMark',0x0c),
-        'switcher-minus': ('Minus',0x73), 'switcher-plus': ('Plus',0x75)}
+        'switcher-minus': ('Minus',0x73), 'switcher-plus': ('Plus',0x75),
+        'mode-right-click': ('RightClick',0x7f),
+        'mode-left-click': ('LeftClick',0x54),
+        'mode-activator': ('RadialMenu',0x7b),
+        'mode-scroll': ('Scroll',0x82),
+        'mode-drag-drop': ('DragDrop',0x2b),
+        'mode-fine-tune': ('FineTune',0x3e),
+        'mode-double-click': ('DoubleClick',0x25),
+        'mode-shift': ('ModifierShift',0x5b),
+        'mode-control': ('ModifierControl',0x59),
+        'mode-alt': ('ModifierAlt',0x57),
+        'mode-lock': ('Lock',0xf8),
+        'mode-overlays': ('Overlays',0xc7),
+        'mode-xbox-left-trigger': ('Xbox.LeftTrigger',0xe9),
+        'mode-xbox-left-bumper': ('Xbox.LeftBumper',0xed),
+        'mode-xbox-right-trigger': ('Xbox.RightTrigger',0xeb),
+        'mode-xbox-right-bumper': ('Xbox.RightBumper',0xef),
+        'mode-xbox-dpad-up': ('Xbox.DpadUp',0xdb),
+        'mode-xbox-dpad-left': ('Xbox.DpadLeft',0xd7),
+        'mode-xbox-dpad-right': ('Xbox.DpadRight',0xd9),
+        'mode-xbox-dpad-down': ('Xbox.DpadDown',0xd5),
+        'mode-xbox-y': ('Xbox.Y',0xd3),
+        'mode-xbox-x': ('Xbox.X',0xd1),
+        'mode-xbox-b': ('Xbox.B',0xcf),
+        'mode-xbox-a': ('Xbox.A',0xcd),
+        'mode-xbox-view': ('Xbox.View',0xe5),
+        'mode-xbox-menu': ('Xbox.Menu',0xe7),
+        'mode-xbox-left-stick-press': ('Xbox.LeftStickPress',0xdf),
+        'mode-xbox-right-stick-press': ('Xbox.RightStickPress',0xe3)}
 BRUSH = {2:'#FAFAFA', 3:'#FFD267', 6:'#111111'}
 KEY_START, VALUE_START = 8022,13902
 FIXED = {3:3,4:0,7:2,8:0,11:2,12:0,46:2,56:4}
@@ -132,10 +160,10 @@ def convert(data,destination):
         assert bytes([len(name_bytes)+4])+struct.pack('<H', keyid)+bytes([len(name_bytes)])+name_bytes in data[:KEY_START]
         offset,refs=entries[keyid]
         end=ordered[ordered.index(offset)+1]
-        shapes=[];coords=[];ref=None
+        shapes=[];coords=[];ref=None;inline_fill=None
         for kind,d in records(data,VALUE_START+offset,VALUE_START+end):
             if kind==56:
-                attr,ref=struct.unpack('<HH',d);assert attr==4
+                attr,ref=struct.unpack('<HH',d);assert attr==4;inline_fill=None
             if kind==6:
                 attr,serializer=struct.unpack_from('<HH',d)
                 # Edit.Light has a clipped transparent frame preceding the visible
@@ -148,17 +176,31 @@ def convert(data,destination):
                 if name=='switcher-edit' and ref is None:
                     assert (attr,serializer)==(5,746)
                     continue
-                assert attr==5 and serializer==746 and ref is not None
+                if name.startswith('mode-') and (attr,serializer)==(4,744):
+                    if d[4:]==bytes.fromhex('01ffffff00'):
+                        inline_fill='transparent'
+                    else:
+                        assert d[4:6]==bytes((2,9)) and d[6:9]==b'#FF' and len(d)==15
+                        inline_fill='#'+d[9:].decode('ascii')
+                    continue
+                assert attr==5 and serializer==746 and (ref is not None or inline_fill is not None)
+                if inline_fill=='transparent':
+                    continue
                 path,rule,pts=geometry(d[4:])
-                shapes.append((BRUSH[refs[ref]],rule,path));coords.extend(pts)
-        assert len(shapes)==len(refs)
+                shapes.append((inline_fill or BRUSH[refs[ref]],rule,path));coords.extend(pts)
+        assert len(shapes)==(len(refs) or 1)
         minx,maxx=min(x for x,y in coords),max(x for x,y in coords)
         miny,maxy=min(y for x,y in coords),max(y for x,y in coords)
         # The normal 112-unit artwork and 128-unit Sleep crescent use
         # different design spaces; control points may slightly exceed bounds.
-        assert maxx<(136 if name=='sleep' else 120) and maxy<(136 if name=='sleep' else 120) and minx>-10 and miny>-10
-        height = {"keyboard": 72, "pause": 96, "resume":96, "pause-accent":96, "cut":96, "calibrate":96, "sleep":128}.get(name, 112)
-        width = 128 if name=='sleep' else 112
+        assert maxx<(136 if name in ('sleep','mode-shift','mode-control','mode-alt') else 120) and maxy<(136 if name in ('sleep','mode-shift','mode-control','mode-alt') else 120) and minx>-10 and miny>-10
+        height = {"keyboard": 72, "pause": 96, "resume":96, "pause-accent":96, "cut":96, "calibrate":96, "sleep":128, "mode-shift":128, "mode-control":128, "mode-alt":128}.get(name, 112)
+        width = 128 if name in ('sleep','mode-shift','mode-control','mode-alt') else 112
+        if name.startswith('mode-') and name not in ('mode-shift','mode-control','mode-alt'):
+            # Retain the visible geometry's native proportions. Literal color
+            # fills are extracted from the verified ARGB brush records above.
+            from math import ceil
+            width,height=ceil(maxx),ceil(maxy)
         svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">']
         for fill,rule,path in shapes:
             svg.append(f'  <path fill="{fill}" fill-rule="{rule}" d="{escape(path)}"/>')

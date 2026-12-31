@@ -503,3 +503,74 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
   .switcher-tab[data-selected="true"]{background:Highlight;color:HighlightText}
   .switcher-panel button.switcher-action.action:not(:disabled),.switcher-circle.switcher-action::after{border-color:Highlight;box-shadow:none}
 }
+
+/* Chapter 8 — the desktop trainer's overview panels and animated examples.
+   All positions scale from its independent 1280×720 simulation. */
+.mode-overview,.mode-overlays-overview{position:absolute;inset:0;color:#fff;background:#172b40}
+.mode-overview-box,.mode-overview-row,.mode-overlays-row,.mode-overlays-icon,.mode-overlays-title,.mode-overlays-hardware,.mode-overlays-copy,.mode-overlays-note,.mode-menu-example{position:absolute}
+.mode-overview-box{background:#202a35;border:2px solid #60758a;border-radius:1.40625cqw}
+.mode-overview-row,.mode-overlays-row{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);align-items:center;gap:.75cqw;padding:.4cqw 1.56cqw;background:#293c50;border-radius:.7cqw;color:#dce9f5;font-size:1.953125cqw;line-height:1.2}
+.mode-overview-row strong{color:white;font-size:2.109375cqw}
+.mode-overlays-overview{background:#1d1f23}
+.mode-overlays-icon{object-fit:contain}
+.mode-overlays-title,.mode-overlays-hardware,.mode-overlays-copy,.mode-overlays-note,.mode-menu-example{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.18}
+.mode-overlays-title{font-size:2.65625cqw;font-weight:700}
+.mode-overlays-hardware{font-size:2.03125cqw;font-weight:700;color:#f0ca67}
+.mode-overlays-copy,.mode-overlays-row{font-size:1.953125cqw}
+.mode-overlays-row strong{color:white}
+.mode-overlays-note{font-size:1.5625cqw;color:#b8c5d2}
+.mode-menu-example{font-size:2.34375cqw;font-weight:700;color:#fff}
+.mode-background{position:absolute;inset:0;isolation:isolate;pointer-events:none;z-index:0}
+.mode-background[data-blur="true"]{filter:blur(.9375cqw)}
+.mode-background .desktop-shortcuts{top:4%;left:1.2%;width:9cqw;gap:3.3cqw}
+.mode-demo{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.mode-visual,.mode-interaction-menu{position:absolute;inset:0;pointer-events:none}
+.mode-demo [hidden]{display:none!important}
+.mode-icon,.mode-gamepad-icon,.mode-trace,.mode-zoom,.mode-context-example,.mode-draw-ring,.mode-direction,.mode-drawn-line,.mode-draw-point,.mode-draw-gaze,.mode-stick-outer,.mode-stick-inner,.mode-stick-hub,.mode-stick-sector,.mode-stick-rim,.mode-stick-marker{position:absolute}
+.mode-icon,.mode-gamepad-icon{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#111214;border:.14cqw solid #636368;box-shadow:0 0 0 .234375cqw #55565be6}
+.mode-icon img,.mode-gamepad-icon img{width:62%;height:62%;object-fit:contain}
+.mode-icon[data-selected="true"]::after{content:"";position:absolute;inset:-.42cqw;border:.27cqw solid #f3b51b;border-radius:50%}
+.mode-trace{border:2px solid #ffffffe6;border-radius:50%;box-shadow:0 0 0 .31cqw #000b}
+.mode-gold-trace{border-color:#f3b51b;box-shadow:0 0 0 .39cqw #111}
+.mode-zoom{border-radius:50%;border:.16cqw solid #f3b51b;background:radial-gradient(ellipse at 45% 30%,#67b8e5aa,transparent),linear-gradient(120deg,#102b56,#146897 57%,#0c2241);display:grid;place-items:center;overflow:hidden}
+.mode-zoom-folder{width:57%;height:42%;position:relative;background:linear-gradient(145deg,#ffe18a,#c78b31);border-radius:.35cqw;box-shadow:inset 0 .2cqw #ffeaa0}
+.mode-zoom-folder::before{content:"";position:absolute;top:-16%;left:0;width:54%;height:20%;background:#ffcf76;border-radius:.3cqw .4cqw 0 0}
+.mode-crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4.2cqw;height:4.2cqw;background:linear-gradient(white,white) top center/.16cqw 37% no-repeat,linear-gradient(white,white) bottom center/.16cqw 37% no-repeat,linear-gradient(white,white) center left/37% .16cqw no-repeat,linear-gradient(white,white) center right/37% .16cqw no-repeat;filter:drop-shadow(0 0 1px #111)}
+.mode-context-example{display:flex;flex-direction:column;justify-content:space-between;padding:.4cqw .94cqw 1cqw;background:#f7f7f7;border:1px solid #8a8a8a;border-radius:.39cqw;color:#222;font-size:1.328125cqw}
+.mode-paint-toolbar{background:#f0f0f0}
+.mode-paint-background{background:#d3dce8}
+.mode-paint-paper{background:#fff;border:1px solid #c4c4c4}
+.mode-paint-toolbar,.mode-paint-background,.mode-paint-paper{position:absolute}
+.mode-drawn-line{background:#ff9950;border-radius:1cqw}
+.mode-draw-ring{border:.195cqw solid #bfc0c0;border-radius:50%}
+.mode-inner-ring{border:.117cqw solid #c9c9c9}
+.mode-direction{border-radius:50%;mask:radial-gradient(farthest-side,transparent calc(100% - .32cqw),#000 calc(100% - .32cqw))}
+.mode-direction-inner{mask:radial-gradient(farthest-side,transparent calc(100% - .234cqw),#000 calc(100% - .234cqw))}
+.mode-draw-point{background:#ff852b;border-radius:50%}
+.mode-draw-gaze{background:#f4cc6580;border-radius:50%}
+.mode-caption{position:absolute;display:flex;align-items:center;justify-content:center;padding:.4cqw 1.56cqw;text-align:center;font-size:2.109375cqw;line-height:1.22;background:#1b1c1d;border:2px solid #434446;color:white;border-radius:.9375cqw}
+.mode-phase-dots{position:absolute;display:flex;gap:1.17cqw;justify-content:center;left:0;right:0;top:91.4%}
+.mode-phase-dots span{width:.78cqw;height:.78cqw;border-radius:50%;background:#60758a}
+.mode-phase-dots span[data-current="true"]{background:#50d9ff}
+.mode-demo[data-gamepad="true"]{background:#121212}
+.mode-gamepad-icon{border:.39cqw solid #292929;box-shadow:none;background:#151515}
+.mode-gamepad-icon[data-selected="true"]{border:.234cqw solid #eac34e}
+.mode-stick-outer,.mode-stick-inner,.mode-stick-hub,.mode-stick-sector,.mode-stick-rim{border-radius:50%;background:#151515;border:.39cqw solid #292929}
+.mode-stick-inner{background:#151515}
+.mode-stick-hub{background:#202426;border:0}
+.mode-stick-sector,.mode-stick-rim{border:0;transform:rotate(-22.5deg);background:conic-gradient(#e8c36b 0 45deg,transparent 45deg)}
+.mode-stick-sector{mask:radial-gradient(farthest-side,transparent 68%,#000 68% 91%,transparent 91%)}
+.mode-stick-rim{mask:radial-gradient(farthest-side,transparent 96%,#000 96% 99%,transparent 99%)}
+.mode-stick-marker{border-radius:0;border-right:.4cqw solid #373737;border-bottom:.4cqw solid #373737}
+.mode-demo[data-gamepad="true"] .mode-caption{left:39.453125%!important;top:48.75%!important;width:21.09375%!important;height:30.555556%!important;background:transparent;border:0;padding:.5cqw;font-size:1.875cqw}
+.mode-playback{position:absolute;right:1.2%;top:1.2%;min-height:44px;padding:.4cqw .8cqw;font-size:clamp(12px,1.25cqw,19px);pointer-events:auto;z-index:2;background:#243c53}
+.mode-playback-reflow,.mode-caption-reflow{display:none}
+.scroll-layout .mode-playback{display:none}
+.scroll-layout .mode-playback-reflow{display:block;width:min(100%,440px);min-height:56px}
+.scroll-layout .mode-caption-reflow{display:block;margin:0;color:var(--muted);text-align:center}
+@media(forced-colors:active){
+  .mode-overview,.mode-overview-box,.mode-overview-row,.mode-overlays-overview,.mode-overlays-row,.mode-caption{background:Canvas;color:CanvasText;border-color:CanvasText}
+  .mode-overview-row strong,.mode-overlays-row strong,.mode-overlays-hardware,.mode-overlays-note{color:CanvasText}
+  .mode-demo{forced-color-adjust:none}
+  .mode-playback{forced-color-adjust:auto}
+}

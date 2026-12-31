@@ -212,7 +212,7 @@
     if(status.textContent===voiceMessage||status.textContent===speechError)announce('');
     saved.speak=!saved.speak;
     // Stop narration before writing preferences or updating the interface.
-    if(!saved.speak)stopSpeech();
+    if(!saved.speak){stopSpeech();lessonView?.scene.demo?.mute?.();}
     save();updateSpeech();
     if(saved.speak && active) narrate(active.pages[index]);
   }
@@ -343,6 +343,7 @@
     if(['sleep-confirmation','device-sleeping','wake-device'].includes(page.scene)){
       scene.append(desktop);renderSleepScene(page,scene,desktop,perform);return scene;
     }
+    if(page.scene==='mode-overview'||page.scene==='mode-overlays'){scene.append(desktop);renderModeOverview(page,desktop);return scene;}
     if(page.scene==='switcher-panel'){scene.append(desktop);renderSwitcherPanel(page,scene,desktop,perform);return scene;}
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page,scene.reviewItems,perform));
@@ -368,7 +369,7 @@
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!page.modesExample&&page.scene!=='mode-demo'&&!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -376,6 +377,8 @@
     }
     taskbar.append(taskItems,el('span','tray','◈  ▰  2:30 PM'));
     desktop.append(taskbar);
+    if(page.scene==='mode-demo'){scene.append(desktop);renderModeDemo(page,scene,desktop);return scene;}
+    if(page.modesExample)desktop.append(switcherPlace(el('div','mode-menu-example','Example: only Continuous Mode enabled'),200,100,880,54));
     if(page.scene==='keyboard'){scene.append(desktop);renderKeyboard(page,scene,desktop,perform);return scene;}
     if(hasCatVideo&&!scene.catVideoWindow)renderCatVideo(scene,desktop);
     if(page.paused){
@@ -445,7 +448,7 @@
     for(const [prop,value] of [['left',x],['top',y],['width',w],['height',h]])node.style[prop]=(value/12.8)+'cqw';
     return node;
   }
-  function renderSwitcherWindows(step,desktop){
+  function switcherWindowRenderer(desktop){
     function windowFrame(title,x,y,w,h,front){
       const win=switcherPlace(el('section','switcher-window'+(front?' switcher-front':'')),x,y,w,h);
       win.setAttribute('role','img');win.setAttribute('aria-label',title+', simulated '+(front?'foreground':'background')+' window');
@@ -453,7 +456,7 @@
       const body=el('div','switcher-window-visual');body.setAttribute('aria-hidden','true');
       const caption=el('div','switcher-caption');
       caption.append(el('span','',title),el('span','switcher-caption-controls','—     □     ×'));
-      body.append(caption);win.append(body);desktop.append(win);return body;
+      body.append(caption);win.append(body);desktop.append(win);body.windowFrame=win;return body;
     }
     function label(parent,text,x,y,w,h,size,cls=''){
       const n=switcherPlace(el('div','switcher-window-label '+cls,text),x,y,w,h);
@@ -469,7 +472,7 @@
         const left=(760-(row.length*63-6))/2;
         Array.from(row).forEach((letter,j)=>label(win,letter,left+j*63,218+i*46,57,40,20,'switcher-talk-key'));
       });
-      label(win,'Space',220,356,320,35,16,'switcher-talk-key');
+      label(win,'Space',220,356,320,35,16,'switcher-talk-key');return win.windowFrame;
     }
     function explorer(x,y,front){
       const win=windowFrame('File Explorer',x,y,680,382,front);
@@ -489,8 +492,12 @@
         block(win,fx+24,183,56,56,'switcher-folder-art');
         label(win,name,fx,245,104,30,14,'switcher-folder-label');
       }
-      block(win,1,357,678,24,'switcher-explorer-toolbar');label(win,'4 items',12,357,120,24,12);
+      block(win,1,357,678,24,'switcher-explorer-toolbar');label(win,'4 items',12,357,120,24,12);return win.windowFrame;
     }
+    return {windowFrame,label,block,talk,explorer};
+  }
+  function renderSwitcherWindows(step,desktop){
+    const {talk,explorer}=switcherWindowRenderer(desktop);
     if(step<9)explorer(470,185,step<4);
     if(step>=4)talk(155,70,step<9);
     if(step>=9)explorer(420,160,true);
@@ -559,6 +566,216 @@
       shade.append(confirm);panel.append(shade);
     }
     if(page.action&&actionLabel)scene.append(btn('Select '+actionLabel,()=>perform(page.action),'reflow-action action'));
+  }
+  // Chapter 8 follows MainWindow.ModesLesson.cs. Simulated pictures only;
+  // never inspect the user's desktop, eye tracker, games or installed apps.
+  function renderModeOverview(page,desktop){
+    const overlay=page.scene==='mode-overlays';
+    const panel=el('section',overlay?'mode-overlays-overview':'mode-overview');
+    panel.setAttribute('aria-label',overlay?'Overlays Mode overview':'Interaction modes and their uses');
+    desktop.append(panel);
+    function line(text,x,y,w,h,cls){
+      const n=switcherPlace(el('div',cls,text),x,y,w,h);panel.append(n);return n;
+    }
+    if(overlay){
+      const icon=switcherPlace(el('img','mode-overlays-icon'),594,30,92,92);
+      icon.setAttribute('src','assets/tdcontrol/mode-overlays.svg?v=1');icon.setAttribute('alt','');panel.append(icon);
+      line('Overlays Mode',120,130,1040,52,'mode-overlays-title');
+      line('Available on TD I-Series devices only',120,184,1040,45,'mode-overlays-hardware');
+      line('Application-specific hotspots let you perform assigned actions with your eyes.',125,240,1030,62,'mode-overlays-copy');
+      const rows=[['Demo Windows Calculator','Operate calculator buttons.'],['Demo YouTube','Control full-screen video.'],['Demo Tetr.io','Control game actions.']];
+      rows.forEach(([name,use],i)=>{
+        const row=switcherPlace(el('div','mode-overlays-row'),150,318+i*79,980,68);
+        row.append(el('strong','',name),el('span','',use));panel.append(row);
+      });
+      line('Open the application first, then select its matching overlay.',135,565,1010,55,'mode-overlays-copy');
+      line('Overview only — no simulated overlay.',135,635,1010,40,'mode-overlays-note');return;
+    }
+    const box=switcherPlace(el('div','mode-overview-box'),95,48,1090,620);panel.append(box);
+    const rows=[['Interaction Menu','Different mouse actions'],['Continuous Mode','Repeat a chosen mouse action'],['Repeat Click Mode','Direct clicks or app-controlled dwell'],['Drawing Mode','Precise drawing and dragging'],['Gamepad Mode','Xbox controller inputs'],['Overlays Mode','Application-specific hotspots']];
+    rows.forEach(([name,use],i)=>{
+      const row=switcherPlace(el('div','mode-overview-row'),120,70+i*96,1040,84);
+      row.append(el('strong','',name),el('span','',use));panel.append(row);
+    });
+  }
+  // 12-second automatic loops, with stable visual nodes and a maximum 12.5 Hz
+  // update rate, rather than rebuilding the desktop at every animation tick.
+  function renderModeDemo(page,scene,desktop){
+    const mode=page.mode,panel=el('section','mode-demo');
+    panel.setAttribute('data-mode',mode);panel.setAttribute('aria-label',page.title+' simulated demonstration');
+    const background=el('div','mode-background');
+    background.setAttribute('aria-hidden','true');
+    for(const node of Array.from(desktop.children)){desktop.removeChild(node);background.append(node);}
+    desktop.append(background,panel);
+    const visual=el('div','mode-visual');visual.setAttribute('aria-hidden','true');panel.append(visual);
+    const caption=switcherPlace(el('div','mode-caption'),135,565,1010,88);
+    caption.setAttribute('aria-live','off');panel.append(caption);
+    const largeCaption=el('p','mode-caption-reflow');largeCaption.setAttribute('aria-hidden','true');scene.append(largeCaption);
+    const dots=el('div','mode-phase-dots');dots.setAttribute('aria-hidden','true');
+    if(!['interaction','gamepad'].includes(mode))for(let i=0;i<3;i++)dots.append(el('span'));
+    panel.append(dots);
+    function node(cls,x,y,w,h,parent=visual){
+      const n=switcherPlace(el('div',cls),x,y,w,h);parent.append(n);return n;
+    }
+    const circle=(cls,x,y,d,parent=visual)=>node(cls,x-d/2,y-d/2,d,d,parent);
+    const move=(n,x,y,w,h=w)=>{const left=((x-w/2)/12.8)+'cqw',top=((y-h/2)/12.8)+'cqw';if(n.style.left!==left)n.style.left=left;if(n.style.top!==top)n.style.top=top;};
+    function visible(n,show){
+      if(n.hidden===!show)return;
+      n.hidden=!show;
+      if(show)n.removeAttribute('hidden');else n.setAttribute('hidden','');
+    }
+    function mark(n,on){if(n.modeSelected!==on){n.modeSelected=on;n.setAttribute('data-selected',String(on));}}
+    function icon(asset,x,y,d,cls='mode-icon',parent=visual){
+      const n=circle(cls,x,y,d,parent);
+      n.setAttribute('data-icon',asset);
+      const img=el('img');img.setAttribute('src','assets/tdcontrol/'+asset+'.svg?v=1');img.setAttribute('alt','');n.append(img);return n;
+    }
+    let currentCaption='',frame,phase=-1;
+    const windows=switcherWindowRenderer(visual);
+    if(mode==='interaction'){
+      const trace=circle('mode-trace mode-gold-trace',270,430,190);
+      const activator=icon('mode-activator',211,303,64);
+      const menu=el('div','mode-interaction-menu');visual.append(menu);
+      const zoom=circle('mode-zoom',640,360,196,menu);
+      zoom.append(el('div','mode-zoom-folder'),el('span','mode-crosshair'));
+      const positions=[['mode-scroll',640,194],['mode-right-click',772,257],['mode-drag-drop',804,396],['keyboard',712,512],['mode-fine-tune',568,512],['mode-double-click',476,396],['mode-left-click',508,257],['mode-shift',57,205],['mode-control',57,360],['mode-alt',57,515],['help',1223,287],['close',1223,433]];
+      let doubleClick;
+      for(const [asset,x,y] of positions){const n=icon(asset,x,y,62,'mode-icon',menu);if(asset==='mode-double-click')doubleClick=n;}
+      const explorer=windows.explorer(350,145,true);
+      frame=t=>{
+        const fix=t>=2.6,showMenu=t>=5&&t<10;
+        visible(trace,t<5);visible(activator,fix&&t<5);visible(menu,showMenu);visible(explorer,t>=10);
+        background.setAttribute('data-blur',String(showMenu));
+        const f=Math.min(1,t/1.3);move(trace,270+(73-270)*f,430+(285-430)*f,190);
+        trace.style.opacity=fix?'1':'.45';mark(activator,t>=3.7);mark(doubleClick,t>=8);
+        return t<2.6?'Step 1: Look at the Documents folder and hold your gaze.':t<5?'Step 2: Look at the Activator to open the Interaction Menu.':t<8?'Step 3: The center circle magnifies the target. Choose an action.':t<10?'Select Double-click to open the Documents folder.':'The selected action is performed and the Interaction Menu closes.';
+      };
+    }else if(mode==='continuous'){
+      windows.explorer(260,185,true);
+      const trace=circle('mode-trace',325,365,120);
+      const action=icon('mode-right-click',590,330,64);
+      const context=node('mode-context-example',475,365,155,100);
+      context.append(el('span','','Open'),el('span','','Properties'));
+      frame=t=>{
+        const item=t<6?0:1,local=t-item*6,target=item===0?475:650,start=item===0?325:475;
+        const x=start+(target-start)*Math.min(1,local);
+        move(trace,x,365,120);
+        move(action,target+(target<640?115:-115),330,64);
+        visible(action,local>=2&&local<4.5);mark(action,local>=3.8);
+        context.style.left=(target/12.8)+'cqw';visible(context,local>=4.5);
+        return local<2?(item===0?'Look at an item and hold your gaze. No action button is visible yet.':'Move to another item and hold your gaze again.'):local<4.5?'Only the selected Right-click button appears. Look at it to activate the action.':'Right-click is performed and the action button disappears.';
+      };
+    }else if(mode==='repeat'){
+      windows.talk(260,185,true);
+      const trace=circle('mode-trace',355,435,36);
+      frame=t=>{
+        const p=Math.min(2,Math.floor(t/4)),local=t%4,f=Math.min(1,local/1.6);
+        move(trace,p===0?355:355+(p-1+f)*220,435,36);
+        visible(trace,!(p<2&&local>=2.6&&local<3.2)||Math.floor((local-2.6)/.15)%2===1);
+        return p===0?'Hold your gaze on a target. The cursor overlay blinks when the left-click occurs.':p===1?'Look at another target to click again. No action buttons appear.':'With clicking disabled, a dwell-interactive app controls its own selections.';
+      };
+    }else if(mode==='drawing'){
+      const paint=windows.windowFrame('Paint — example',20,25,1240,535,true);
+      windows.block(paint,2,39,1236,53,'mode-paint-toolbar');
+      windows.label(paint,'Home     Brushes     Shapes     Size     Colors',20,41,1000,48,22);
+      windows.block(paint,2,92,1236,441,'mode-paint-background');windows.block(paint,10,95,790,430,'mode-paint-paper');
+      const initial=circle('mode-trace mode-gold-trace',250,330,190);
+      const start=icon('mode-left-click',395,295,76);
+      const line=node('mode-drawn-line',250,321,0,18);
+      const outer=circle('mode-draw-ring',250,330,380),inner=circle('mode-draw-ring mode-inner-ring',250,330,50);
+      const outerArc=circle('mode-direction',250,330,380),innerArc=circle('mode-direction mode-direction-inner',250,330,50);
+      const point=circle('mode-draw-point',250,330,18),gaze=circle('mode-draw-gaze',250,330,48);
+      const close=icon('close',1185,360,76);
+      frame=t=>{
+        const progress=Math.max(0,Math.min(1,(t-4)/3)),cx=250+300*progress,cy=330;
+        let x=250,y=330;
+        if(t<2){const p=Math.min(1,t/.8);x=120+130*p;y=255+75*p;}
+        else if(t>=4){let lead=95;if(t>=7&&t<8.5)lead+=125*Math.sin((t-7)/1.5*Math.PI);x=cx+lead;y=cy;
+          if(t>=8.5){const p=Math.min(1,(t-8.5));x+=(1185-x)*p;y+=(360-y)*p;}}
+        move(initial,x,y,190);visible(initial,t<4);visible(start,t>=2&&t<4);mark(start,t>=3);
+        line.style.width=(300*progress/12.8)+'cqw';visible(line,t>=4);
+        const drawing=t>=4&&t<11;
+        for(const n of [outer,inner,outerArc,innerArc,point,gaze,close])visible(n,drawing);
+        move(outer,cx,cy,380);move(outerArc,cx,cy,380);move(inner,cx,cy,50);move(innerArc,cx,cy,50);move(point,cx,cy,18);move(gaze,x,y,48);
+        const a=Math.atan2(y-cy,x-cx)*180/Math.PI+45;
+        outerArc.style.background=innerArc.style.background='conic-gradient(from '+a+'deg, #f4cc65bf 0deg 90deg, transparent 90deg 360deg)';
+        mark(close,t>=9.5);
+        return t<2?'Look at the starting point and hold your gaze.':t<4?'Select the Left Click button to start drawing.':t<7?'Look between the two circles. The drawing point and circles slowly follow your gaze.':t<8.5?'Looking outside the outer circle does not extend the drawing.':t<11?'Look at the single X button to finish drawing.':'The line is complete. Fixate on a new starting point to draw again.';
+      };
+    }else{
+      panel.setAttribute('data-gamepad','true');
+      const controls=[
+        ['mode-xbox-left-trigger',166,72],['mode-xbox-left-bumper',166,201],['mode-xbox-right-trigger',1114,72],['mode-xbox-right-bumper',1114,201],
+        ['mode-xbox-dpad-up',448,86],['mode-xbox-dpad-left',354,180],['mode-xbox-dpad-right',542,180],['mode-xbox-dpad-down',448,274],
+        ['help',640,51],['mode-lock',640,274],['mode-xbox-y',832,86],['mode-xbox-x',738,180],['mode-xbox-b',926,180],['mode-xbox-a',832,274],['mode-xbox-view',550,648],['mode-xbox-menu',730,648]
+      ];
+      let up,a;
+      for(const [asset,x,y] of controls){const n=icon(asset,x,y,68,'mode-gamepad-icon');if(asset==='mode-xbox-dpad-up')up=n;if(asset==='mode-xbox-a')a=n;}
+      function stick(cx,key){
+        const cy=503;
+        circle('mode-stick-outer',cx,cy,462);circle('mode-stick-inner',cx,cy,306);circle('mode-stick-hub',cx,cy,158);
+        const sector=circle('mode-stick-sector',cx,cy,462),rim=circle('mode-stick-rim',cx,cy,462);
+        for(let i=0;i<8;i++){
+          const angle=-Math.PI/2+i*Math.PI/4,dx=Math.cos(angle),dy=Math.sin(angle);
+          for(let ring=0;ring<2;ring++){
+            const r=ring===0?112:190;
+            for(let k=0;k<(ring===0?1:2);k++){
+              const shift=(k-(ring===0?0:.5))*11;
+              const marker=circle('mode-stick-marker',cx+dx*(r+shift),cy+dy*(r+shift),16);
+              marker.style.transform='rotate('+(i*45-135)+'deg)';
+            }
+          }
+        }
+        icon(key,cx,cy,65,'mode-gamepad-icon');return {sector,rim};
+      }
+      const left=stick(256,'mode-xbox-left-stick-press'),right=stick(1024,'mode-xbox-right-stick-press');
+      visible(right.sector,false);visible(right.rim,false);
+      frame=t=>{
+        const moveActive=t>=1.1&&t<3.5;visible(left.sector,moveActive);visible(left.rim,moveActive);
+        mark(up,t>=5.1&&t<7.5);mark(a,t>=9.1&&t<11.5);
+        return t<4?'Look at a stick direction to move or look around in the game.':t<8?'Use the directional pad for games that need separate direction buttons.':'Look at a controller button, such as A, to perform its action in the game.';
+      };
+    }
+    let timer=null,elapsed=0,disposed=false,paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+    let firstLoop=true,captionNarration=saved.speak,spokenCaption='',captionVoice=false;
+    const buttons=[];
+    const boundaries=mode==='interaction'?[0,2.6,5,8,10,12]:mode==='continuous'?[0,2,4.5,6,8,10.5,12]:mode==='drawing'?[0,2,4,7,8.5,11,12]:[0,4,8,12];
+    function paint(){
+      const message=frame(elapsed),p=Math.min(2,Math.floor(elapsed/4));
+      if(message!==currentCaption){caption.textContent=largeCaption.textContent=currentCaption=message;}
+      if(p!==phase){phase=p;Array.from(dots.children).forEach((n,i)=>n.setAttribute('data-current',String(i===p)));}
+    }
+    function readCaption(){
+      if(!firstLoop||!captionNarration||!saved.speak||!currentCaption||spokenCaption===currentCaption||synth?.speaking||synth?.pending)return;
+      spokenCaption=currentCaption;
+      try{
+        const voice=selectLocalVoice();if(!isLocalEnglish(voice))return;
+        const u=new SpeechSynthesisUtterance(currentCaption);u.voice=voice;u.lang=voice.lang;u.rate=.95;captionVoice=true;
+        u.onend=u.onerror=()=>{captionVoice=false;};synth.speak(u);
+      }catch{captionVoice=false;}
+    }
+    const eligible=()=>!disposed&&!paused&&!document.hidden&&lessonView?.scene===scene;
+    const updateButtons=()=>{for(const b of buttons){b.textContent=paused?'Play':'Pause';b.setAttribute('aria-label',(paused?'Play':'Pause')+' demonstration');}};
+    function suspend(){if(timer!==null)window.clearTimeout(timer);timer=null;panel.setAttribute('data-playing','false');if(captionVoice){captionVoice=false;stopSpeech();}}
+    function resume(){
+      if(!eligible()||timer!==null)return;
+      panel.setAttribute('data-playing','true');
+      timer=window.setTimeout(function tick(){
+        timer=null;if(!eligible())return;
+        if(!saved.speak)captionNarration=false;
+        if(elapsed===0&&firstLoop&&captionNarration&&(synth?.speaking||synth?.pending)){resume();return;}
+        readCaption();
+        let next=elapsed+.08;
+        const boundary=boundaries.find(b=>b>elapsed)??12;
+        if(firstLoop&&captionNarration&&saved.speak&&(synth?.speaking||synth?.pending)&&next>=boundary)next=Math.max(elapsed,boundary-.001);
+        if(next>=12){firstLoop=false;next%=12;}
+        elapsed=next;paint();resume();
+      },80);
+    }
+    function toggle(){paused=!paused;updateButtons();if(paused)suspend();else resume();}
+    buttons.push(btn('',toggle,'mode-playback'),btn('',toggle,'mode-playback-reflow'));
+    panel.append(buttons[0]);scene.append(buttons[1]);updateButtons();paint();
+    scene.demo={resume,suspend,mute(){captionNarration=false;captionVoice=false;},dispose(){disposed=true;suspend();}};
   }
   // Port of the independent Windows trainer's MainWindow.KeyboardLesson.cs:
   // its 12-column layout, 4 rows, document, menu and original resource artwork.

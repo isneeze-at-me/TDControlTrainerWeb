@@ -276,7 +276,7 @@ def main():
                 if page.locator("#speech").get_attribute("aria-pressed") == "true":
                     page.locator("#speech").click()
                 chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.keys?{keys:p.keys.length,auto:!!p.auto}:p.action||null)}))""")
-                if [c["id"] for c in chapters] != [1, 2, 3, 4, 5, 6, 7]:
+                if [c["id"] for c in chapters] != [1, 2, 3, 4, 5, 6, 7, 8]:
                     raise RuntimeError("Update the profiler chapter driver for the new playable chapters")
                 report["idle_menu"] = idle_sample(page, args.idle, cdp, browser_cdp)
                 # Warm cache and reach completed menu before comparing post-GC baselines.
