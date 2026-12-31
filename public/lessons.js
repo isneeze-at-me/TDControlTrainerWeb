@@ -55,6 +55,7 @@ window.TRAINER_CHAPTERS = [
     {title:'Gaze Is Paused',body:'Notice the orange line along the bottom of the screen. It tells you gaze is paused. You can look around without making selections.',scene:'paused',paused:true,flashPause:true},
     {title:'Resume Gaze',body:'Ready to use your eyes again? Look below the screen.',instruction:'In this exercise, select Look Below the Screen.',scene:'reveal',paused:true,action:'reveal'},
     {title:'Resume Interaction',body:'Select Resume Gaze. The orange line disappears and you can select things again.',scene:'resume',paused:true,action:'resume'},
+    {title:'Helpful Tip',tip:true,body:"Want your battery to last longer? Pausing eye gaze when you’re reading, watching a video or otherwise not using TD Control can reduce its power consumption and help extend your device’s battery life. Resume gaze whenever you’re ready to interact again.",scene:'practice'},
     {title:'Practice',body:"Try pausing and resuming gaze in real TD Control if you're ready. Make sure the orange line disappears before returning to the trainer.",instruction:'When you’re done practicing, select Next to return to the main menu.',scene:'practice'}
   ]},
   {id:5,title:'Device Sleep',summary:'Learn about sleep and waking your device.'},

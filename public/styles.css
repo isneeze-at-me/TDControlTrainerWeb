@@ -378,3 +378,6 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 /* Keep the sample player above the wallpaper, and practice controls above the player. */
 .cat-video-window{z-index:0}
 .desktop:has(.cat-video-window) .simulation-cue,.desktop:has(.cat-video-window) .scene-label,.desktop:has(.cat-video-window) .tool-strip,.desktop:has(.cat-video-window) .reveal,.desktop:has(.cat-video-window) .pause-flash{z-index:1}
+
+.lesson-title .tip-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:1.45em;height:1.45em;margin-right:.4em;border:1px solid #ffd267;border-radius:.35em;background:#42361d;color:#ffd267;font-size:.9em;line-height:1}
+@media(forced-colors:active){.lesson-title .tip-icon{background:Canvas;color:CanvasText;border-color:CanvasText}}

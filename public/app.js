@@ -693,10 +693,15 @@
     }
   }
   function instructionPanel(panel,lesson,current){
-    const title=el(current?'h1':'div','lesson-title',lesson.warning?'':lesson.title);
+    const title=el(current?'h1':'div','lesson-title',lesson.warning||lesson.tip?'':lesson.title);
     if(lesson.warning){
       title.setAttribute('data-warning','true');
       const icon=el('span','warning-icon','!');
+      icon.setAttribute('aria-hidden','true');
+      title.append(icon,el('span','',lesson.title));
+      if(current)title.setAttribute('aria-label',lesson.title);
+    }else if(lesson.tip){
+      const icon=el('span','tip-icon','💡');
       icon.setAttribute('aria-hidden','true');
       title.append(icon,el('span','',lesson.title));
       if(current)title.setAttribute('aria-label',lesson.title);

@@ -697,40 +697,46 @@ test('Chapter 4 guides pause, persistent simulated status, resume and completion
   const open=()=>app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='4. Pause Gaze').click();
   const next=()=>app.button('Next').click();
   const line=()=>app.nodes().find(e=>e.className==='paused-gaze-line');
-  open();assert.equal(app.progress(),'Page 1 of 8');assert(!line());
-  next();next();assert.equal(app.progress(),'Page 3 of 8');
+  open();assert.equal(app.progress(),'Page 1 of 9');assert(!line());
+  next();next();assert.equal(app.progress(),'Page 3 of 9');
   assert(app.button('Next').disabled);
-  next();assert.equal(app.progress(),'Page 3 of 8');
+  next();assert.equal(app.progress(),'Page 3 of 9');
   app.button('↓  Look Below the Screen').click();
-  assert.equal(app.progress(),'Page 4 of 8');
+  assert.equal(app.progress(),'Page 4 of 9');
   const pause=app.nodes().find(e=>e.className==='tool tool-action action');
   assert.equal(pause.attrs['aria-label'],'Pause Gaze');
   assert.equal(pause.children[0].attrs.src,'assets/tdcontrol/pause.svg?v=1');
   assert(!line());assert(app.button('Next').disabled);
-  pause.click();assert.equal(app.progress(),'Page 5 of 8');assert(line());
+  pause.click();assert.equal(app.progress(),'Page 5 of 9');assert(line());
   assert.equal(line().attrs['aria-label'],'Orange bottom line: gaze is paused in the simulation');
   const flash=app.nodes().find(e=>e.className==='pause-flash');
   assert.equal(flash.attrs.src,'assets/tdcontrol/pause-accent.svg?v=1');
   assert.equal(flash.attrs['aria-hidden'],'true');
   assert.equal(app.timerCount(),0);
-  next();assert.equal(app.progress(),'Page 6 of 8');assert(line());
+  next();assert.equal(app.progress(),'Page 6 of 9');assert(line());
   assert(!app.nodes().find(e=>e.className==='pause-flash'));
   assert(app.button('Next').disabled);
   // A stale pause control cannot bypass the required reveal.
-  pause.click();assert.equal(app.progress(),'Page 6 of 8');
+  pause.click();assert.equal(app.progress(),'Page 6 of 9');
   app.button('Reveal Off-Screen Menu').click();
-  assert.equal(app.progress(),'Page 7 of 8');assert(line());
+  assert.equal(app.progress(),'Page 7 of 9');assert(line());
   assert(app.button('Next').disabled);
   const resume=app.nodes().find(e=>e.className==='tool tool-action action resume-tool');
   assert.equal(resume.attrs['aria-label'],'Resume Gaze');
   assert.equal(resume.children[0].attrs.src,'assets/tdcontrol/resume.svg?v=1');
   for(const src of [flash.attrs.src,resume.children[0].attrs.src])assert(fs.existsSync(path.join(__dirname,'..','public',src.split('?')[0])));
-  app=boot(app.storage);open();assert.equal(app.progress(),'Page 7 of 8');assert(line());
-  app.button('Select Resume Gaze').click();assert.equal(app.progress(),'Page 8 of 8');assert(!line());
+  app=boot(app.storage);open();assert.equal(app.progress(),'Page 7 of 9');assert(line());
+  app.button('Select Resume Gaze').click();assert.equal(app.progress(),'Page 8 of 9');assert(!line());
+  const tipHeading=app.nodes().find(e=>e.attrs.id==='lesson-title');
+  assert.equal(tipHeading.attrs['aria-label'],'Helpful Tip');
+  assert.equal(tipHeading.children[0].className,'tip-icon');
+  assert.equal(tipHeading.children[0].attrs['aria-hidden'],'true');
+  assert.match(app.spoken.at(-1),/^Helpful Tip\. Want your battery to last longer\?/);
   app.button('Previous').click();assert(line());
   app.nodes().find(e=>e.className==='tool tool-action action resume-tool').click();assert(!line());
+  next();assert.equal(app.progress(),'Page 9 of 9');assert(!line());
   next();assert(JSON.parse(app.storage.get(key)).completed.includes(4));assert(!line());
-  open();assert.equal(app.progress(),'Page 1 of 8');assert(!line());
+  open();assert.equal(app.progress(),'Page 1 of 9');assert(!line());
 });
 
 test('Chapter 4 keeps one local silent video through all pages and releases it on exit',()=>{
@@ -755,7 +761,7 @@ test('Chapter 4 keeps one local silent video through all pages and releases it o
   };
   const next=()=>app.button('Next').click();
   const toggle=()=>app.nodes().find(e=>e.className==='cat-video-toggle').click();
-  next();sameVideo();assert.equal(app.progress(),'Page 2 of 8');
+  next();sameVideo();assert.equal(app.progress(),'Page 2 of 9');
   toggle();assert(video.paused);
   next();sameVideo();assert(video.paused);
   toggle();assert(!video.paused);
@@ -765,13 +771,14 @@ test('Chapter 4 keeps one local silent video through all pages and releases it o
   reveal.click();sameVideo();
   app.nodes().find(e=>e.className==='tool tool-action action').click();sameVideo();assert(!video.paused);
   assert(app.nodes().find(e=>e.className==='paused-gaze-line'));
-  next();sameVideo();assert.equal(app.progress(),'Page 6 of 8');
-  reveal.click();assert.equal(app.progress(),'Page 6 of 8'); // stale action
+  next();sameVideo();assert.equal(app.progress(),'Page 6 of 9');
+  reveal.click();assert.equal(app.progress(),'Page 6 of 9'); // stale action
   app.button('↓  Look Below the Screen').click();sameVideo();
   app.nodes().find(e=>e.className==='tool tool-action action resume-tool').click();sameVideo();
   assert(!app.nodes().find(e=>e.className==='paused-gaze-line'));assert(!video.paused);
   app.button('Previous').click();sameVideo();
   app.nodes().find(e=>e.className==='tool tool-action action resume-tool').click();sameVideo();
+  next();sameVideo();assert.equal(app.progress(),'Page 9 of 9');
   next();assert(video.paused&&video.released);assert.equal(video.attrs.src,undefined);
   assert(!app.nodes().find(e=>e.tag==='video'));
   const reduced=boot(new Map(),{},0,{narrow:false,desktopWidth:800,reduced:true});
