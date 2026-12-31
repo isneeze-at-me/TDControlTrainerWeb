@@ -19,6 +19,9 @@ try:
         page.on('request',lambda req:external.append(req.url) if not req.url.startswith(url) else None)
         page.goto(url)
         expect(page.get_by_role('heading',name='Choose a chapter')).to_be_visible()
+        logo=page.get_by_role('img',name='TD Control Trainer',exact=True)
+        expect(logo).to_be_visible()
+        assert logo.evaluate('(e) => e.complete && e.naturalWidth === 1983 && e.naturalHeight === 793')
         expect(page.get_by_role('button',name='Save Progress',exact=True)).to_have_attribute('aria-pressed','true')
         assert page.evaluate('localStorage.length===0')
         assert page.locator('#speech').bounding_box()['x'] < page.locator('#save-progress').bounding_box()['x']

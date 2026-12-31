@@ -9,6 +9,8 @@ for(const page of ['index.html','privacy.html','accessibility.html']){
     const html=read(page);
     assert.match(html,/<html lang="en">/);
     assert.match(html,/<title>[^<]+<\/title>/);
+    assert.match(html,/<img class="brand-logo" src="assets\/TDControlTrainerLogo\.webp\?v=1" alt="TD Control Trainer" width="1983" height="793">/);
+    assert(!html.includes('class="brand-mark"'));
     assert.match(html,/<a class="skip" href="#main">Skip to content<\/a>/);
     assert.match(html,/<main id="main"[^>]*tabindex="-1"/);
     assert.equal((html.match(/<h1[ >]/g)||[]).length,1);
