@@ -81,7 +81,7 @@ function runChapter(chapter,record){
     else if(a==='start-calibration')button('Calibrate').click();
     else if(a==='close-calibration')button('Close').click();
     else if(a==='center-target'||a==='corner-targets')for(const target of nodes().filter(n=>n.className==='calibration-target action'))target.click();
-    else if(a==='keyboard-exercise'){for(const key of chapter.pages[i].keys)nodes().find(n=>n.className==='keyboard-key keyboard-expected').click();button('Next').click();}
+    else if(a==='keyboard-exercise'){for(const key of chapter.pages[i].keys)nodes().find(n=>(n.className||'').split(' ').includes('keyboard-expected')).click();if(!chapter.pages[i].auto)button('Next').click();}
     else if(!a)button('Next').click();
     else throw new Error('Add a benchmark driver for the new action: '+a);
   }

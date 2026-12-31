@@ -156,7 +156,8 @@ def play_chapters(page, chapters, timings):
             if isinstance(action, dict):
                 for _ in range(action["keys"]):
                     timings.append(click_step(page, ".keyboard-expected"))
-                timings.append(click_step(page, ".navigation button:nth-child(2)"))
+                if not action["auto"]:
+                    timings.append(click_step(page, ".navigation button:nth-child(2)"))
                 continue
             if action == "reveal":
                 selector = ".desktop button.reveal"
@@ -272,7 +273,7 @@ def main():
                 # The initial setting is On. Turn it off for idle and replay measurements.
                 if page.locator("#speech").get_attribute("aria-pressed") == "true":
                     page.locator("#speech").click()
-                chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.keys?{keys:p.keys.length}:p.action||null)}))""")
+                chapters = page.evaluate("""() => window.TRAINER_CHAPTERS.filter(c=>c.pages).map(c=>({id:c.id,actions:c.pages.map(p=>p.keys?{keys:p.keys.length,auto:!!p.auto}:p.action||null)}))""")
                 if [c["id"] for c in chapters] != [1, 2, 3, 4, 5, 6]:
                     raise RuntimeError("Update the profiler chapter driver for the new playable chapters")
                 report["idle_menu"] = idle_sample(page, args.idle, cdp, browser_cdp)

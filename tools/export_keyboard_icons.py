@@ -17,6 +17,11 @@ KEYS = {
     'key-shift': (3, 'Shift', 1, '0 0 104 128'),
     'key-backspace': (4, 'Backspace', 2, '0 0 112 80'),
     'key-delete-word': (6, 'ClearWord', 4, '0 0 112 80'),
+    'key-up': (8, 'Arrow.Up', 1, '0 0 128 70'),
+    'key-right': (9, 'Arrow.Right', 1, '0 0 70 128'),
+    'key-down': (10, 'Arrow.Down', 1, '0 0 128 70'),
+    'key-left': (11, 'Arrow.Left', 1, '0 0 70 128'),
+    'key-back': (13, 'Back', 2, '0 0 112 112'),
     'key-more': (12, 'More', 1, '0 0 96 96'),
 }
 def convert(data, destination):

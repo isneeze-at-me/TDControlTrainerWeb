@@ -400,41 +400,53 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 .wake-button:hover:not(:disabled){background:#303030}
 @media(forced-colors:active){.sleep-dialog,.wake-button{background:Canvas;color:CanvasText;border-color:CanvasText}.sleep-dialog-shade{background:Canvas}.sleep-screen{background:#000;color:white;forced-color-adjust:none}.sleep-dialog-button:disabled{background:Canvas;color:GrayText;border-color:GrayText}}
 
-/* Chapter 6: independent, labelled keyboard training diagram. */
-.keyboard-practice{position:absolute;inset:2.4%;display:flex;flex-direction:column;gap:1cqw;color:#f4f8fd;background:#172b40;border:1px solid #8fa8c2;border-radius:.8cqw;padding:1.2cqw;overflow:hidden}
-.keyboard-editor{flex:0 0 17%;min-height:0;background:#f6f8fc;color:#172b40;border-radius:.45cqw;padding:.7cqw 1.2cqw;display:flex;flex-direction:column;justify-content:center;gap:.2cqw;overflow:hidden}
-.keyboard-editor-label{font-weight:700;font-size:1.35cqw}
-.keyboard-text{white-space:pre-wrap;min-height:1.4em;font-size:2.3cqw;font-weight:600;line-height:1.1}
-.keyboard-board{flex:1;min-height:0;display:flex;flex-direction:column;gap:.7cqw;border:1px solid #8199b0;border-radius:.7cqw;padding:.8cqw;background:#101a2a}
-.keyboard-board-header{display:flex;justify-content:space-between;align-items:center;font-size:1.45cqw;font-weight:700;min-height:0;line-height:1.1;color:#d6e6f5}
-.keyboard-mode{color:#c2d8ed;font-weight:500}
-.keyboard-row,.keyboard-context,.keyboard-predictions{display:flex;flex:1;min-height:0;gap:.65cqw;align-items:stretch;justify-content:center}
-.keyboard-key{display:flex;flex:1 1 0;align-items:center;justify-content:center;gap:.45cqw;min-width:0;min-height:0;padding:.4cqw .25cqw;border:1px solid #90a8c1;border-radius:.55cqw;background:#213a53;color:#f4f8fd;text-align:center;font-size:1.9cqw;font-weight:650;line-height:1.12;overflow-wrap:anywhere}
-.keyboard-key[data-wide]{flex:3}
-.keyboard-context .keyboard-key,.keyboard-row:last-of-type .keyboard-key{font-size:1.5cqw}
-.keyboard-context .keyboard-key{max-width:30cqw}
-.keyboard-context img{width:2.7cqw;height:2.7cqw;object-fit:contain;flex:none}
-.keyboard-predictions[data-review]{outline:.4cqw solid #50d9ff;outline-offset:.15cqw;border-radius:.55cqw;box-shadow:0 0 .9cqw #50d9ff88}
-.keyboard-practice button.keyboard-key:disabled{opacity:1;color:#f4f8fd;background:#213a53;border:1px solid #90a8c1;box-shadow:none}
-.keyboard-practice button.keyboard-expected:not(:disabled){border:.5cqw solid var(--gold);box-shadow:0 0 .9cqw #ffc94fcc;background:#273f57;color:#fff;min-height:0}
-.keyboard-practice button.keyboard-expected:focus-visible{outline:3px dashed #fff;outline-offset:-5px}
+/* Chapter 6: Windows trainer's independent 1280×720 keyboard lesson layout.
+   Geometry is derived from MainWindow.KeyboardLesson.cs, not a new skin. */
+.keyboard-practice{position:absolute;inset:0;color:#fff;pointer-events:none}
+.keyboard-editor{position:absolute;left:12.109375%;top:5.833333%;width:75.78125%;height:29.861111%;background:#f4f4f4;color:#111;border:1px solid #a0a0a0;border-radius:.24cqw;overflow:hidden}
+.keyboard-editor-label{background:#e0e0e0;padding:.7cqw 1.56cqw;font-size:1.71875cqw;font-weight:700;line-height:1.2;color:#202020;height:20%}
+.keyboard-text{white-space:pre-wrap;font-size:2.34375cqw;line-height:1.2;padding:1.7cqw 1.95cqw;overflow:hidden}
+.keyboard-board{position:absolute;left:50%;bottom:1.388889%;transform:translateX(-50%);width:86.71875%;height:47.083333%;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:.546875cqw;padding:.546875cqw;background:#111213;border-radius:.15625cqw}
+.keyboard-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.546875cqw;min-height:0}
+.keyboard-key{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border:1px solid transparent;border-radius:.390625cqw;background:#111213;color:#fff;font:400 1.875cqw/1.1 "Segoe UI",system-ui,sans-serif;text-align:center;white-space:pre-line;pointer-events:auto}
+.keyboard-key[data-kind="special"]{background:#202123;font-size:1.33cqw}
+.keyboard-key[data-kind="number"]{background:#383838}
+.keyboard-key[data-kind="prediction"]{background:#2c2c2c}
+.keyboard-key[data-icon="true"] img{width:64%;height:64%;object-fit:contain;display:block}
+.keyboard-key[data-key="Space"] img{width:36%;height:38%}
+.keyboard-key[data-key="Caps Lock"]{font-size:1.6cqw}
+.keyboard-practice button.keyboard-key:disabled{opacity:1;color:#fff;background:#111213;border-color:transparent;box-shadow:none}
+.keyboard-practice button.keyboard-key[data-kind="special"]:disabled{background:#202123}
+.keyboard-practice button.keyboard-key[data-kind="number"]:disabled{background:#383838}
+.keyboard-practice button.keyboard-key[data-kind="prediction"]:disabled{background:#2c2c2c}
+.keyboard-practice button.keyboard-expected:not(:disabled){outline:.42cqw solid var(--gold);outline-offset:-.42cqw;box-shadow:0 0 .75cqw #ffc94fcc,0 0 1.1cqw #ffc94f99;color:white}
+.keyboard-practice button.keyboard-expected:focus-visible{outline:.42cqw dashed white;outline-offset:-.42cqw}
+.keyboard-practice button.keyboard-expected:hover:not(:disabled){background:#383838}
+.keyboard-practice button.keyboard-expected:active:not(:disabled){background:#604c18}
 .keyboard-practice [hidden]{display:none!important}
-.keyboard-practice[data-moved="true"] .keyboard-editor{order:2}
-.keyboard-practice[data-resized="true"] .keyboard-board{flex:0 1 70%;width:90%;align-self:center}
-.keyboard-practice[data-paused="true"]{border-bottom:.7cqw solid #ff9d23}
-.keyboard-practice[data-trace="true"] .keyboard-board-header::after{content:"";width:2.2cqw;height:2.2cqw;flex:none;border:.22cqw solid #a5b3c7;border-radius:50%}
-.keyboard-practice[data-trace="false"] .keyboard-board-header::after{content:none}
-.scroll-layout .keyboard-practice .keyboard-key{font-size:1.9cqw}
+.keyboard-practice[data-context="true"] .keyboard-board{bottom:16.527778%}
+.keyboard-practice[data-moved="true"] .keyboard-board{top:1.666667%;bottom:auto}
+.keyboard-practice[data-moved="true"] .keyboard-editor{top:50.694444%}
+.keyboard-practice[data-resized="true"] .keyboard-board{width:72.84375%;height:39.55%;padding:.459375cqw;gap:.459375cqw}
+.keyboard-practice[data-resized="true"] .keyboard-row{gap:.459375cqw}
+.keyboard-practice[data-resized="true"] .keyboard-key:not([data-control]){font-size:1.575cqw}
+.keyboard-practice[data-resized="true"] .keyboard-key[data-kind="special"]:not([data-control]){font-size:1.12cqw}
+.keyboard-context{position:absolute;inset:0;pointer-events:none}
+.keyboard-context::before{content:"";position:absolute;left:36.328125%;top:84.861111%;width:27.34375%;height:10.833333%;border:2px solid #414247;background:#191a1b;border-radius:999px}
+.keyboard-practice .keyboard-key[data-control]{position:absolute;top:90.277778%;transform:translate(-50%,-50%);width:4.765625cqw;height:4.765625cqw;min-height:0;border:1px solid #636368;border-radius:50%;background:#111214;box-shadow:0 0 0 .234375cqw #55565be6}
+.keyboard-practice .keyboard-key[data-control] img{width:62%;height:62%}
+.keyboard-practice .keyboard-key[data-close]{left:94.53125%;top:19.444444%;width:5.3125cqw;height:5.3125cqw}
+.keyboard-practice[data-moved="true"] .keyboard-key[data-close]{top:79.861111%}
+.keyboard-practice .keyboard-key[data-resume]{left:50%;width:5cqw;height:5cqw}
+.keyboard-practice .keyboard-key[data-review]::after,.keyboard-practice .keyboard-key[data-control].keyboard-expected::after{content:"";position:absolute;inset:-.65cqw;border:.42cqw solid #50d9ff;border-radius:50%;box-shadow:0 0 .8cqw #50d9ffcc;pointer-events:none}
+.keyboard-practice .keyboard-key[data-control].keyboard-expected::after{border-color:var(--gold);box-shadow:0 0 .8cqw #ffc94fcc}
+.keyboard-practice button.keyboard-key[data-control].keyboard-expected:not(:disabled){outline:none;box-shadow:0 0 0 .234375cqw #55565be6}
+.keyboard-practice button.keyboard-key[data-control].keyboard-expected:focus-visible{outline:3px dashed white;outline-offset:6px}
+.keyboard-practice button.keyboard-key[data-control].keyboard-expected::before{content:"";position:absolute;width:max(100%,44px);height:max(100%,44px);left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
+.keyboard-reveal{position:absolute;left:29.6875%;top:89.583333%;width:40.625%;height:8.055556%;background:#17334f!important;font-size:1.8cqw!important;border:2px solid #86a8ce}
+.keyboard-trace-ring{position:absolute;left:73.59375%;top:18.333333%;width:9.375cqw;height:9.375cqw;border:2px solid #ffffffe6;border-radius:50%;box-shadow:0 0 0 3px #000000b3;pointer-events:none}
 @media(forced-colors:active){
-  .keyboard-practice,.keyboard-editor,.keyboard-board,.keyboard-key{background:Canvas;color:CanvasText;border-color:CanvasText}
-  .keyboard-practice button.keyboard-expected:not(:disabled){outline:3px dashed Highlight;outline-offset:-3px;box-shadow:none}
+  .keyboard-editor,.keyboard-editor-label,.keyboard-board,.keyboard-key{background:Canvas;color:CanvasText;border-color:CanvasText}
+  .keyboard-practice button.keyboard-expected:not(:disabled){outline:3px dashed Highlight;box-shadow:none}
+  .keyboard-practice .keyboard-key[data-review]::after,.keyboard-practice .keyboard-key[data-control].keyboard-expected::after{border-color:Highlight;box-shadow:none}
 }
-/* At compact desktop sizes, reserve a full-size target for the active row.
-   Narrow screens instead receive the full-size reflow control. */
-.lesson-view:not(.scroll-layout) .keyboard-row:has(.keyboard-expected),
-.lesson-view:not(.scroll-layout) .keyboard-context:has(.keyboard-expected),
-.lesson-view:not(.scroll-layout) .keyboard-predictions:has(.keyboard-expected){min-height:44px}
-.keyboard-key[data-icon="true"] img{width:2.65cqw;height:2.65cqw;object-fit:contain;flex:none}
-.keyboard-row .keyboard-key[data-icon="true"]{flex-direction:column;gap:.15cqw;font-size:1.18cqw}
-.keyboard-row .keyboard-key[data-wide="true"] img{width:6cqw;height:1.2cqw}
-.keyboard-context .keyboard-key[data-icon="true"]{flex-direction:column;gap:.15cqw}

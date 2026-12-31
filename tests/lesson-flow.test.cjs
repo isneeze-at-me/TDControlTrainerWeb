@@ -846,36 +846,51 @@ test('Chapter 6 has 26 guided keyboard pages, local practice and completion',()=
   app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
   assert.equal(app.progress(),'Page 1 of 26');
   const next=()=>app.button('Next').click();
-  const expected=()=>app.nodes().find(e=>e.className==='keyboard-key keyboard-expected');
+  const expected=()=>app.nodes().find(e=>(e.className||'').split(' ').includes('keyboard-expected'));
   const output=()=>app.nodes().find(e=>e.className==='keyboard-text');
-  const select=key=>{
-    assert.equal(expected().attrs['aria-label'],key);
-    expected().click();
-  };
+  const select=key=>{assert.equal(expected().attrs['aria-label'],key);expected().click();};
+  const layout=()=>app.nodes().find(e=>e.className==='keyboard-board');
+  const panel=()=>app.nodes().find(e=>e.className==='keyboard-practice');
+  const keyRows=()=>layout().children.map(row=>row.children.map(e=>e.attrs['data-key']||'Spacer'));
   next();app.button('↓  Look Below the Screen').click();
   app.nodes().find(e=>e.className==='tool tool-action action').click();
+  assert.equal(app.progress(),'Page 4 of 26');
+  assert.deepEqual(keyRows(),[
+    ['Tab','Spacer','Delete Word','Prediction1','Prediction2','Prediction3','Backspace','Symbols','Numbers'],
+    ['Caps Lock',...'qwertyuiop?'],['Shift',...'asdfghjkl.,'],
+    ['Ctrl',...'zxcv','Space',...'bnm','Enter']
+  ]);
+  for (const row of layout().children) assert.equal(row.children.reduce((sum,n)=>sum+Number(n.style.gridColumn.split(' ')[1]),0),12);
+  assert(!app.nodes().some(e=>e.className==='keyboard-context'));
   next();assert.equal(app.progress(),'Page 5 of 26');
   next();assert.equal(app.progress(),'Page 5 of 26');
   select('c');assert.match(output().textContent,/^c▏$/);
   assert(app.button('Next').disabled);
   select('a');select('t');assert.equal(output().textContent,'cat▏');
   assert(!app.button('Next').disabled);next();
-  select('Space');assert.equal(output().textContent,'cat ▏');next();
-  select('Enter');assert.equal(output().textContent,'cat \n▏');next();
+  select('Space');assert.equal(output().textContent,'hello ▏');
+  select('Enter');assert.equal(output().textContent,'hello \n▏');next();
   select('Backspace');assert.equal(output().textContent,'cat▏');next();
   select('Delete Word');assert.equal(output().textContent,'Hello ▏');next();
-  select('Shift');select('H');assert.equal(output().textContent,'H▏');next();
-  select('Caps Lock');select('O');select('K');select('Caps Lock');assert.equal(output().textContent,'OK▏');next();
-  next();select('hello');assert.equal(output().textContent,'hello ▏');next();
-  select('123');next();next();next();next();select('ABC');next();
-  select('Keyboard Menu');next();
-  select('Hide Trace');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-trace'],'false');
-  select('Show Trace');next();
-  select('Move Keyboard');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-moved'],'true');next();
-  select('Resize Keyboard');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-resized'],'true');next();
-  select('Pause Gaze');assert.equal(app.nodes().find(e=>e.className==='keyboard-practice').attrs['data-paused'],'true');
-  select('Resume Gaze');next();next();
-  select('Close Keyboard');assert.equal(app.nodes().find(e=>e.className==='keyboard-board').attrs.hidden,'');next();
+  select('Shift');select('A');select('Caps Lock');select('B');select('Caps Lock');assert.equal(output().textContent,'AB▏');next();
+  assert.equal(app.nodes().find(e=>e.attrs['data-key']==='Prediction3').attrs['aria-label'],'hey');
+  next();select('h');select('e');select('hey');assert.equal(output().textContent,'hey ▏');next();
+  select('123.!');assert.equal(layout().attrs['aria-label'],'numbers keyboard');
+  select('1');select('2');select('3');assert.equal(output().textContent,'123▏');next();
+  select('Additional characters');assert.equal(layout().attrs['aria-label'],'symbols keyboard');
+  select('F1..F12');assert.equal(layout().attrs['aria-label'],'function keyboard');
+  for(const row of layout().children)assert.equal(row.children.reduce((sum,n)=>sum+Number(n.style.gridColumn.split(' ')[1]),0),12);
+  select('ABC');select('Look Below the Screen');
+  assert.equal(app.nodes().find(e=>e.attrs['data-key']==='Help').attrs['data-review'],'true');next();
+  assert.equal(panel().attrs['data-trace'],'true');select('Hide/Show Trace');assert.equal(panel().attrs['data-trace'],'false');next();
+  assert.equal(app.nodes().find(e=>e.attrs['data-key']==='Notepad').attrs['data-review'],'true');next();
+  select('Switch Side');assert.equal(panel().attrs['data-moved'],'true');next();
+  select('Resize');assert.equal(panel().attrs['data-resized'],'true');next();
+  select('Pause Gaze');assert.equal(panel().attrs['data-paused'],'true');
+  assert.equal(app.nodes().find(e=>e.className==='keyboard-context').attrs.hidden,'');
+  select('Resume Gaze');next();
+  assert.equal(app.nodes().find(e=>e.attrs['data-key']==='Change Language').attrs['data-review'],'true');next();
+  select('Close Keyboard');assert.equal(panel().attrs.hidden,'');next();
   assert.equal(app.progress(),'Page 26 of 26');
   assert(!app.nodes().some(e=>e.className==='keyboard-practice'));
   next();const saved=JSON.parse(app.storage.get(key));
@@ -895,4 +910,17 @@ test('Chapter 6 resumes an exercise without saving typed text, and adapts to sma
   resumed.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
   assert.equal(resumed.progress(),'Page 5 of 26');assert.equal(resumed.nodes().find(e=>e.className==='keyboard-text').textContent,'▏');
   assert(resumed.button('Select C'));
+});
+
+test('Chapter 6 migrates the prior web order once without losing completed chapters',()=>{
+  const store=new Map([[choiceKey,'on'],[key,JSON.stringify({speak:false,checkpoint:{chapter:6,page:17},completed:[1,2,3]})]]);
+  const app=boot(store);
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
+  assert.equal(app.progress(),'Page 16 of 26');
+  assert.equal(app.nodes().find(e=>e.tag==='h1').textContent,'Return to Letters');
+  assert.deepEqual(JSON.parse(store.get(key)).checkpoint,{chapter:6,page:15,revision:2});
+  const migrated=boot(store);
+  migrated.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='6. Keyboard').click();
+  assert.equal(migrated.progress(),'Page 16 of 26');
+  assert.deepEqual(JSON.parse(store.get(key)).completed,[1,2,3]);
 });

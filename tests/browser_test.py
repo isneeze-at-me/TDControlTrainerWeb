@@ -440,6 +440,10 @@ try:
         keyboard.get_by_role('button',name='Next',exact=True).click()
         keyboard.get_by_role('button',name='Look Below the Screen').click()
         keyboard.get_by_role('button',name='Keyboard',exact=True).click()
+        expect(keyboard.locator('.keyboard-row')).to_have_count(4)
+        expect(keyboard.locator('.keyboard-context')).to_have_count(0)
+        assert keyboard.locator('.keyboard-board').evaluate("e=>Math.abs(e.getBoundingClientRect().width/e.closest('.desktop').getBoundingClientRect().width-1110/1280)<.02")
+        assert keyboard.locator('.keyboard-board').evaluate("e=>getComputedStyle(e).backgroundColor==='rgb(17, 18, 19)'")
         keyboard.get_by_role('button',name='Next',exact=True).click()
         expect(keyboard.get_by_role('progressbar')).to_have_attribute('aria-valuetext','Page 5 of 26')
         for letter in ('c','a','t'):
