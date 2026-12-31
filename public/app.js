@@ -671,7 +671,7 @@
     caption.setAttribute('aria-live','off');panel.append(caption);
     const largeCaption=el('p','mode-caption-reflow');largeCaption.setAttribute('aria-hidden','true');scene.append(largeCaption);
     const dots=el('div','mode-phase-dots');dots.setAttribute('aria-hidden','true');
-    if(!['interaction','gamepad'].includes(mode))for(let i=0;i<(mode==='continuous'?4:3);i++)dots.append(el('span'));
+    if(!['interaction','gamepad'].includes(mode))for(let i=0;i<(mode==='continuous'?5:3);i++)dots.append(el('span'));
     panel.append(dots);
     function node(cls,x,y,w,h,parent=visual){
       const n=switcherPlace(el('div',cls),x,y,w,h);parent.append(n);return n;
@@ -731,7 +731,12 @@
       windows.label(archive,'This folder is empty.',150,175,490,45,25);
       const trace=circle('mode-trace',325,320,120);
       const left=icon('mode-left-click',595,285,64);
-      const double=icon('mode-double-click',955,285,64);
+      // Magnified sample of the same simulated folder, using the trainer's
+      // existing target-window and folder artwork. Never capture the desktop.
+      const adjust=circle('mode-zoom mode-adjust-target',830,320,196);
+      node('switcher-folder-art',8,49,180,100,adjust);
+      const crosshair=el('span','mode-crosshair');adjust.append(crosshair);
+      const double=icon('mode-double-click',980,285,64);
       const menu=el('div','mode-continuous-menu');visual.append(menu);
       node('mode-continuous-bar',300,601,680,88,menu);
       for(const x of [402,878])node('mode-continuous-divider',x,613,1,64,menu);
@@ -745,32 +750,49 @@
         img.setAttribute('src','assets/tdcontrol/'+asset+(selected?'-dark':'')+'.svg?v=1');
       }
       frame=t=>{
-        const inMenu=t>=13.5&&t<17.5,changing=t>=12&&t<17.5,opened=t>=22;
-        const item=t<6?0:t<12?1:2,local=t-(item===0?0:item===1?6:17.5);
+        const firstMenu=t>=13.5&&t<17.5,secondMenu=t>=19.5&&t<23,inMenu=firstMenu||secondMenu;
+        const changing=t>=12&&t<17.5,adjusting=t>=25&&t<31,opened=t>=31;
+        const item=t<6?0:t<12?1:2,local=t-(item===0?0:item===1?6:23);
         const target=470+item*180,start=item===0?325:item===1?470:650;
         const f=Math.max(0,Math.min(1,local));
-        const x=changing?650+(640-650)*Math.min(1,(t-12)/1.5):start+(target-start)*f;
-        const y=changing?320+400*Math.min(1,(t-12)/1.5):320;
+        let x=changing?650+(640-650)*Math.min(1,(t-12)/1.5):start+(target-start)*f;
+        let y=changing?320+400*Math.min(1,(t-12)/1.5):320;
+        // Return to the desktop briefly, then reveal the menu a second time.
+        if(t>=17.5&&t<19.5){
+          const travel=Math.min(1,(t-17.5)/.65),down=Math.max(0,Math.min(1,(t-18.15)/1.35));
+          x=640+190*travel-190*down;y=720-400*travel+400*down;
+        }
+        // Fixate just off the folder's center, then refine the target.
+        if(t>=23&&t<25){const travel=Math.min(1,(t-23)/1.2);x=640+155*travel;y=710-405*travel;}
         move(trace,x,y,120);
-        visible(trace,!inMenu&&!opened);
+        visible(trace,!inMenu&&!opened&&!adjusting);
         visible(files.windowFrame,!opened);visible(archive.windowFrame,opened);
         selections.forEach((n,i)=>visible(n,(i===0&&t>=4.5&&t<10.5)||(i===1&&t>=10.5&&!opened)));
         move(left,target+125,285,64);
         visible(left,t<12&&local>=2&&local<4.5);mark(left,t<12&&local>=3.8);
-        visible(double,t>=19.5&&t<22);mark(double,t>=21.3);
+        visible(adjust,adjusting);
+        const correction=Math.max(0,Math.min(1,(t-25.5)/2));
+        crosshair.style.left=(25+25*correction)+'%';
+        crosshair.style.top=(35+15*correction)+'%';
+        visible(double,t>=28.5&&t<31);mark(double,t>=30);
         visible(menu,inMenu);visible(dots,!inMenu);
         selectedMenuIcon('mode-left-click',t<16);
         selectedMenuIcon('mode-double-click',t>=16);
-        const approach=Math.max(0,Math.min(1,(t-13.5)/1.4));
-        move(gaze,640+(824-640)*approach,710+(645-710)*approach,36);
-        visible(gaze,inMenu&&t<16);
+        selectedMenuIcon('mode-fine-tune',t>=21.5);
+        const approach=Math.max(0,Math.min(1,(t-(secondMenu?19.5:13.5))/1.4));
+        move(gaze,640+((secondMenu?344:824)-640)*approach,710+(645-710)*approach,36);
+        visible(gaze,(firstMenu&&t<16)||(secondMenu&&t<21.5));
         if(t<12)return local<2?(item===0?'Look at a file and hold your gaze.':'Look at another file. Left Click is still selected.'):local<4.5?'Select the Left Click button that appears.':'The file is selected. The action button disappears.';
         if(t<13.5)return 'To change actions, look below the middle of the screen.';
         if(t<16)return 'The Continuous Mode menu opens. Look at Double Click to change the action.';
         if(t<17.5)return 'Double Click turns yellow. It is now your selected action.';
-        if(t<19.5)return 'Look at the Archive folder and hold your gaze.';
-        if(t<22)return 'Select the Double Click button to open the folder.';
-        return 'The folder opens. Double Click remains selected until you change it.';
+        if(t<19.5)return 'Look below the screen again to open the menu.';
+        if(t<21.5)return 'Select Adjust Target to fine-tune your gaze before each action.';
+        if(t<23)return 'Both Adjust Target and Double Click are enabled.';
+        if(t<25)return 'Look near the Archive folder and hold your gaze.';
+        if(t<28.5)return 'The target is magnified. Use your gaze to move the crosshair to the exact spot.';
+        if(t<31)return 'Once the crosshair is on the folder, select Double Click.';
+        return 'The folder opens. Adjust Target stays enabled for your next selection.';
       };
     }else if(mode==='repeat'){
       const talk=windows.talk(260,155,true,'');
@@ -856,10 +878,10 @@
     let timer=null,elapsed=0,disposed=false,paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
     let firstLoop=true,captionNarration=saved.speak,spokenCaption='',captionVoice=false;
     const buttons=[];
-    const duration=mode==='continuous'?24:12;
-    const boundaries=mode==='interaction'?[0,2.6,5,8,10,12]:mode==='continuous'?[0,2,4.5,6,8,10.5,12,13.5,16,17.5,19.5,22,24]:mode==='drawing'?[0,2,4,7,8.5,11,12]:[0,4,8,12];
+    const duration=mode==='continuous'?34:12;
+    const boundaries=mode==='interaction'?[0,2.6,5,8,10,12]:mode==='continuous'?[0,2,4.5,6,8,10.5,12,13.5,16,17.5,19.5,21.5,23,25,28.5,31,34]:mode==='drawing'?[0,2,4,7,8.5,11,12]:[0,4,8,12];
     function paint(){
-      const message=frame(elapsed),p=mode==='continuous'?Math.min(3,Math.floor(elapsed/6)):Math.min(2,Math.floor(elapsed/4));
+      const message=frame(elapsed),p=mode==='continuous'?(elapsed<6?0:elapsed<12?1:elapsed<17.5?2:elapsed<23?3:4):Math.min(2,Math.floor(elapsed/4));
       if(message!==currentCaption){caption.textContent=largeCaption.textContent=currentCaption=message;}
       if(p!==phase){phase=p;Array.from(dots.children).forEach((n,i)=>n.setAttribute('data-current',String(i===p)));}
     }
