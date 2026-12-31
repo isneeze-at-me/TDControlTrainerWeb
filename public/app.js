@@ -970,9 +970,9 @@
     const chapter=active;
     if(!saved.completed.includes(chapter.id))saved.completed.push(chapter.id);
     saved.checkpoint=null;
+    // Every chapter returns directly to selection. The card's Complete
+    // label is the confirmation; no separate completion notification.
     showMenu();save();
-    const storageMessage=status.textContent;
-    announce(chapter.title+' is complete. You can review this chapter anytime.'+(storageMessage?' '+storageMessage:''));
   }
   const device=window.navigator;
   const mobileOS=/Android|iPhone|iPad|iPod|Windows Phone/i.test(device?.userAgent||'') ||

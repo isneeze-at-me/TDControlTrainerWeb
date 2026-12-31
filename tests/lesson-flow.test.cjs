@@ -924,3 +924,28 @@ test('Chapter 6 migrates the prior web order once without losing completed chapt
   assert.equal(migrated.progress(),'Page 16 of 26');
   assert.deepEqual(JSON.parse(store.get(key)).completed,[1,2,3]);
 });
+
+test('every playable chapter finishes directly at the menu without a completion notification',()=>{
+  const lessonContext=vm.createContext({window:{}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public','lessons.js'),'utf8'),lessonContext);
+  for(const chapter of lessonContext.window.TRAINER_CHAPTERS.filter(c=>c.pages)){
+    for(const speak of [true,false]){
+      const store=new Map([[choiceKey,'on'],[key,JSON.stringify({speak,checkpoint:{chapter:chapter.id,page:chapter.pages.length-1,revision:2},completed:[]})]]);
+      const app=boot(store);
+      const card=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent===chapter.id+'. '+chapter.title);
+      card.click();
+      assert.equal(app.progress(),'Page '+chapter.pages.length+' of '+chapter.pages.length);
+      const count=app.spoken.length;
+      app.button('Next').click();
+      assert.equal(app.ids.main.className,'menu-view');
+      assert(app.has('Choose a chapter'));
+      assert.equal(app.ids.announcement.textContent,'');
+      assert.equal(app.spoken.length,count);
+      assert(!app.nodes().some(e=>e.tag==='dialog'||e.attrs.role==='alertdialog'));
+      const finished=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent===chapter.id+'. '+chapter.title);
+      assert.equal(finished.attrs['data-complete'],'true');
+      assert.deepEqual(JSON.parse(store.get(key)).completed,[chapter.id]);
+      assert.equal(JSON.parse(store.get(key)).checkpoint,null);
+    }
+  }
+});
