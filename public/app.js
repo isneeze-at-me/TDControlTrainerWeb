@@ -508,16 +508,21 @@
       n.style.fontSize=(size/12.8)+'cqw';parent.append(n);return n;
     }
     function block(parent,x,y,w,h,cls){const n=switcherPlace(el('div',cls),x,y,w,h);parent.append(n);return n;}
-    function talk(x,y,front){
+    function talk(x,y,front,initialText='Hello!'){
       const win=windowFrame('TD Talk',x,y,760,402,front);
       block(win,1,39,758,362,'switcher-talk-surface');block(win,22,60,716,112,'switcher-talk-message');
-      label(win,'Hello!',39,71,682,60,35,'switcher-talk-text');
+      const message=label(win,initialText,39,71,682,60,35,'switcher-talk-text');
+      const keys=new Map();
       label(win,'Simulated TD Talk',25,180,710,29,16,'switcher-talk-subtitle');
       ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach((row,i)=>{
         const left=(760-(row.length*63-6))/2;
-        Array.from(row).forEach((letter,j)=>label(win,letter,left+j*63,218+i*46,57,40,20,'switcher-talk-key'));
+        Array.from(row).forEach((letter,j)=>{
+          const x=left+j*63,y=218+i*46;
+          const key=label(win,letter,x,y,57,40,20,'switcher-talk-key');
+          keys.set(letter,{key,x:x+57/2,y:y+40/2});
+        });
       });
-      label(win,'Space',220,356,320,35,16,'switcher-talk-key');return win.windowFrame;
+      label(win,'Space',220,356,320,35,16,'switcher-talk-key');return {frame:win.windowFrame,body:win,message,keys};
     }
     function explorer(x,y,front){
       const win=windowFrame('File Explorer',x,y,680,382,front);
@@ -720,13 +725,23 @@
         return local<2?(item===0?'Look at an item and hold your gaze. No action button is visible yet.':'Move to another item and hold your gaze again.'):local<4.5?'Only the selected Right-click button appears. Look at it to activate the action.':'Right-click is performed and the action button disappears.';
       };
     }else if(mode==='repeat'){
-      windows.talk(260,185,true);
-      const trace=circle('mode-trace',355,435,36);
+      const talk=windows.talk(260,155,true,'');
+      const word='YES',targets=Array.from(word,letter=>talk.keys.get(letter));
+      // The trace shares the keyboard's coordinate system, so its center
+      // stays exactly on the selected key at every responsive screen size.
+      const trace=circle('mode-trace',targets[0].x,targets[0].y,36,talk.body);
       frame=t=>{
         const p=Math.min(2,Math.floor(t/4)),local=t%4,f=Math.min(1,local/1.6);
-        move(trace,p===0?355:355+(p-1+f)*220,435,36);
-        visible(trace,!(p<2&&local>=2.6&&local<3.2)||Math.floor((local-2.6)/.15)%2===1);
-        return p===0?'Hold your gaze on a target. The cursor overlay blinks when the left-click occurs.':p===1?'Look at another target to click again. No action buttons appear.':'With clicking disabled, a dwell-interactive app controls its own selections.';
+        const target=targets[p],previous=targets[Math.max(0,p-1)];
+        const clicked=local>=2.6;
+        move(trace,previous.x+(target.x-previous.x)*f,previous.y+(target.y-previous.y)*f,36);
+        const text=word.slice(0,p+(clicked?1:0));
+        if(talk.message.textContent!==text)talk.message.textContent=text;
+        // Direct clicks blink the trace. The final selection is made by the
+        // simulated dwell-interactive app itself, without a TD Control click.
+        visible(trace,!(p<2&&clicked&&local<3.2)||Math.floor((local-2.6)/.15)%2===1);
+        targets.forEach(({key},i)=>mark(key,i===p&&clicked&&local<3.2));
+        return p===0?'Hold your gaze on Y. The cursor overlay blinks when the left-click occurs.':p===1?'Look at E to click again. No action buttons appear.':'With clicking disabled, a dwell-interactive app controls its own selections.';
       };
     }else if(mode==='drawing'){
       const paint=windows.windowFrame('Paint — example',20,25,1240,535,true);

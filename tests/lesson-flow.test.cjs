@@ -1129,3 +1129,28 @@ test('Chapter 8 mode narration clears highlighting on speech failure and ignores
   assert.match(app.ids.announcement.textContent,/Speech unavailable/);
   const count=app.utterances.length;first.onend();assert.equal(app.utterances.length,count);
 });
+
+test('Repeat Click demo centers the trace on each key and types exactly once per selection',()=>{
+  const app=boot();app.ids.speech.click();
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='8. Interaction Modes').click();
+  for(let i=0;i<4;i++)app.button('Next').click();
+  const find=cls=>app.nodes().find(e=>e.className===cls);
+  const trace=find('mode-trace'),message=find('switcher-window-label switcher-talk-text');
+  const keys=app.nodes().filter(n=>n.className==='switcher-window-label switcher-talk-key');
+  const centered=letter=>{
+    const key=keys.find(n=>n.textContent===letter);
+    for(const [pos,size] of [['left','width'],['top','height']]){
+      const center=n=>parseFloat(n.style[pos])+parseFloat(n.style[size])/2;
+      assert(Math.abs(center(trace)-center(key))<1e-8,letter+' '+pos);
+    }
+  };
+  assert.equal(message.textContent,'');centered('Y');
+  app.tick(2550);assert.equal(message.textContent,'');
+  app.tick(100);assert.equal(message.textContent,'Y');centered('Y');assert(trace.hidden);
+  app.tick(800);assert.equal(message.textContent,'Y');
+  app.tick(2500);centered('E');assert.equal(message.textContent,'Y');
+  app.tick(800);assert.equal(message.textContent,'YE');centered('E');
+  app.tick(3000);centered('S');assert.equal(message.textContent,'YE');
+  app.tick(1000);assert.equal(message.textContent,'YES');centered('S');assert(!trace.hidden);
+  app.tick(1600);assert.equal(message.textContent,'');centered('Y');
+});
