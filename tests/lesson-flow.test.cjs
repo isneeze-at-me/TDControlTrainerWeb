@@ -59,7 +59,7 @@ function boot(storage=new Map([[choiceKey,'on']]),navigator={},extraChapters=0,l
 test('guided nine-page lesson, resume, narration and replay',()=>{
   let app=boot();
   assert.equal(app.nodes().filter(e=>e.className==='chapter').length,8);
-  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,2);
+  assert.equal(app.nodes().filter(e=>e.className==='chapter'&&e.disabled).length,1);
   app.chapter().click();
   assert.equal(app.progress(),'Page 1 of 9');
   assert(app.nodes().some(e=>e.className==='desktop'));
@@ -948,4 +948,67 @@ test('every playable chapter finishes directly at the menu without a completion 
       assert.equal(JSON.parse(store.get(key)).checkpoint,null);
     }
   }
+});
+
+test('Chapter 7 follows the desktop Switcher lesson, window stacking and favorite-edit sequence',()=>{
+  let app=boot();
+  const start=()=>app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='7. Switcher').click();
+  const next=()=>app.button('Next').click();
+  const reveal=()=>app.button('↓  Look Below the Screen').click();
+  const menu=()=>app.nodes().find(e=>e.className==='tool tool-action action').click();
+  const targets=()=>app.nodes().filter(e=>(e.className||'').split(' ').includes('switcher-action'));
+  const select=label=>{
+    assert.equal(targets().length,1);assert.equal(targets()[0].attrs['aria-label'],label);
+    assert(app.button('Next').disabled);targets()[0].click();
+  };
+  const windows=()=>app.nodes().filter(e=>(e.className||'').split(' ').includes('switcher-window')).map(n=>[n.attrs['data-app'],n.attrs['data-front']]);
+  const apps=()=>app.nodes().filter(e=>e.className==='switcher-app').map(n=>n.attrs['data-app']);
+  const empty=()=>app.nodes().filter(e=>e.attrs['data-position']);
+  const favorites=['TD Control','TD Talk','TD Phone','TD Browse','Communicator 5','TD Snap','Snap Scene'];
+  start();assert.equal(app.progress(),'Page 1 of 22');
+  assert.deepEqual(windows(),[['File Explorer','true']]);
+  next();reveal();menu();
+  assert.equal(app.progress(),'Page 4 of 22');assert.deepEqual(apps(),favorites);
+  select('TD Talk');assert.deepEqual(windows(),[['File Explorer','false'],['TD Talk','true']]);
+  next();reveal();menu();select('Open');
+  assert.deepEqual(apps(),['TD Talk','Microsoft Edge','File Explorer']);
+  select('File Explorer');assert.deepEqual(windows(),[['TD Talk','false'],['File Explorer','true']]);
+  reveal();menu();select('Edit');
+  assert.equal(empty().length,8);assert.equal(empty()[0].attrs['data-position'],'8');
+  assert.equal(empty()[0].children[0].attrs.src,'assets/tdcontrol/switcher-plus.svg?v=1');
+  select('Add favorite at position 8');
+  assert.equal(app.progress(),'Page 14 of 22');
+  assert.equal(app.nodes().filter(e=>e.className?.startsWith('switcher-tab')).length,0);
+  assert.deepEqual(apps(),[...favorites,'Microsoft Edge','File Explorer']);
+  next();select('File Explorer');
+  assert.deepEqual(apps(),[...favorites,'File Explorer']);assert.equal(empty().length,7);
+  select('Done');select('Edit');
+  const remove=targets()[0];assert.equal(remove.children[0].attrs.src,'assets/tdcontrol/switcher-minus.svg?v=1');
+  select('Remove File Explorer from Favorites');
+  assert.equal(app.progress(),'Page 19 of 22');
+  assert.equal(app.nodes().find(e=>e.className==='switcher-panel-content').attrs.inert,'');
+  assert.equal(app.nodes().find(e=>e.className==='switcher-panel-content').attrs['aria-hidden'],'true');
+  remove.click();assert.equal(app.progress(),'Page 19 of 22');
+  // Reload and go back: the exercise state is derived from its page.
+  app.button('Menu').click();app=boot(app.storage);start();
+  assert.equal(app.progress(),'Page 19 of 22');
+  app.button('Previous').click();assert.equal(app.progress(),'Page 18 of 22');assert.deepEqual(apps(),[...favorites,'File Explorer']);
+  select('Remove File Explorer from Favorites');select('Remove');
+  assert.deepEqual(apps(),favorites);assert.equal(empty().length,8);
+  select('Done');select('Close');
+  assert.equal(app.progress(),'Page 22 of 22');assert.deepEqual(windows(),[['TD Talk','false'],['File Explorer','true']]);
+  next();assert.equal(app.ids.main.className,'menu-view');assert.equal(app.ids.announcement.textContent,'');
+  assert(JSON.parse(app.storage.get(key)).completed.includes(7));
+  assert(!JSON.stringify(JSON.parse(app.storage.get(key))).includes('File Explorer'));
+});
+
+test('Switcher exposes a large reflow action on a compact screen and ignores stale controls',()=>{
+  const app=boot(undefined,{},0,{narrow:false,desktopWidth:500});
+  app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='7. Switcher').click();
+  app.button('Next').click();app.button('↓  Look Below the Screen').click();app.button('Select Switcher').click();
+  assert(app.ids.main.className.includes('scroll-layout'));
+  const tile=app.nodes().find(e=>e.className?.includes('switcher-action'));
+  app.button('Select TD Talk').click();
+  assert.equal(app.progress(),'Page 5 of 22');
+  tile.click();assert.equal(app.progress(),'Page 5 of 22');
 });

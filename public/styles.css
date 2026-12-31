@@ -450,3 +450,56 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
   .keyboard-practice button.keyboard-expected:not(:disabled){outline:3px dashed Highlight;box-shadow:none}
   .keyboard-practice .keyboard-key[data-review]::after,.keyboard-practice .keyboard-key[data-control].keyboard-expected::after{border-color:Highlight;box-shadow:none}
 }
+
+/* Chapter 7: geometry from the desktop trainer's independent Switcher lesson.
+   Keep the same 1280×720 reference coordinate space as the other simulations. */
+.switcher-window{position:absolute;border:1px solid #a7a7a7;border-radius:.625cqw;background:#f7f7f7;box-shadow:.55cqw .7cqw 0 #0004;overflow:hidden;pointer-events:none}
+.switcher-window.switcher-front{border-color:#64768a}
+.switcher-window-visual{position:absolute;inset:0;color:#222;overflow:hidden}
+.switcher-caption{position:absolute;inset:0 0 auto;height:2.96875cqw;background:#e6e6e6;border-bottom:1px solid #d0d0d0;color:#666;display:flex;align-items:center;justify-content:space-between;padding:0 1.17cqw;font-size:1.17cqw;line-height:1.1;white-space:nowrap}
+.switcher-front .switcher-caption{background:#f0f4f9;color:#202020}
+.switcher-caption-controls{font-size:1.56cqw;color:#242424;white-space:pre}
+.switcher-window-label,.switcher-talk-surface,.switcher-talk-message,.switcher-explorer-toolbar,.switcher-explorer-divider,.switcher-explorer-sidebar,.switcher-folder-art{position:absolute}
+.switcher-window-label{display:flex;align-items:center;line-height:1.15;overflow:hidden;color:#252525;font-weight:400}
+.switcher-talk-surface{background:#202426;border-radius:.39cqw}
+.switcher-talk-message{background:#f8f8f8;border-radius:.39cqw}
+.switcher-talk-subtitle{color:#d5d9da}
+.switcher-talk-key{justify-content:center;color:#fff;background:#383d40;border-radius:.31cqw;font-weight:400}
+.switcher-explorer-toolbar{background:#f4f5f7}
+.switcher-explorer-field{background:#fff;border:1px solid #d6d6d6;border-radius:.31cqw;padding-left:.6cqw;font-size:1.09cqw;white-space:nowrap}
+.switcher-explorer-divider{background:#ddd}
+.switcher-explorer-sidebar{background:#f8f9fa}
+.switcher-location{padding-left:1.25cqw}
+.switcher-location-selected{background:#dceaf8;border-radius:.24cqw}
+.switcher-folder-art{background:linear-gradient(145deg,#ffe18a,#c78b31);border-radius:.35cqw;transform:scale(.85,.65);box-shadow:inset 0 .3cqw #ffeaa0}
+.switcher-folder-art::before{content:"";position:absolute;top:-16%;left:0;width:54%;height:20%;background:#ffcf76;border-radius:.3cqw .4cqw 0 0}
+.switcher-folder-label{justify-content:center}
+.desktop:has(.switcher-window) .simulation-cue,.desktop:has(.switcher-window) .tool-strip,.desktop:has(.switcher-window) .reveal{z-index:1}
+.switcher-panel{position:absolute;inset:0;background:#1e2224;color:#f0f0f0}
+.switcher-panel-content{position:absolute;inset:0}
+.switcher-tile,.switcher-tab,.switcher-circle,.switcher-confirm-button{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;min-height:0;min-width:0;padding:0;line-height:1.16;background:#202426;color:#fff;border:1px solid #45494b;border-radius:.31cqw;font-size:1.09375cqw;font-weight:400}
+.switcher-tile{padding:.35cqw}
+.switcher-tile span{overflow-wrap:anywhere}
+.switcher-tile .desktop-icon{margin:0;flex:none;min-width:0;min-height:0;width:4.2cqw;height:3.2cqw}
+.switcher-tile .icon-browser{height:4.2cqw;border-radius:50%}
+.switcher-tile img{width:46%;height:46%;object-fit:contain}
+.switcher-tab{font-size:1.484375cqw;border-color:#666a6c}
+.switcher-tab[data-selected="true"]{background:#80c9ac;color:#050505}
+.switcher-circle{border-radius:50%;background:#111214;border-color:#636368;box-shadow:0 0 0 .234375cqw #55565be6}
+.switcher-circle img{width:62%;height:62%;object-fit:contain}
+.switcher-app-label{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.328125cqw;line-height:1.15;font-weight:400}
+.switcher-panel button.switcher-action.action:not(:disabled){border:.25cqw solid var(--gold);box-shadow:0 0 .8cqw #ffc94fcc,0 0 1.4cqw #ffc94f99;color:white}
+.switcher-panel button.switcher-action.action:hover{background:#383d40}
+.switcher-panel button.switcher-circle.switcher-action.action:not(:disabled){border:1px solid #636368;box-shadow:0 0 0 .234375cqw #55565be6}
+.switcher-circle.switcher-action::after{content:"";position:absolute;inset:-.55cqw;border:.5cqw solid var(--gold);border-radius:50%;box-shadow:0 0 .8cqw #ffc94fcc,0 0 1.4cqw #ffc94f99;pointer-events:none}
+.switcher-circle.switcher-action::before,.switcher-tile.switcher-action::before{content:"";position:absolute;width:max(100%,44px);height:max(100%,44px);left:50%;top:50%;transform:translate(-50%,-50%);border-radius:inherit}
+.switcher-panel button.switcher-action:focus-visible{outline:3px dashed white;outline-offset:4px}
+.switcher-confirm-shade{position:absolute;inset:0;background:#0009}
+.switcher-confirm{position:absolute;background:#202426;border:2px solid #777;border-radius:.31cqw}
+.switcher-confirm-question{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.03125cqw;font-weight:700;line-height:1.2}
+.switcher-confirm-button{font-size:1.875cqw;border:1px solid #aaa;border-radius:.4cqw;background:#101112;font-weight:650}
+@media(forced-colors:active){
+  .switcher-panel,.switcher-tile,.switcher-tab,.switcher-circle,.switcher-confirm,.switcher-confirm-button{background:Canvas;color:CanvasText;border-color:CanvasText}
+  .switcher-tab[data-selected="true"]{background:Highlight;color:HighlightText}
+  .switcher-panel button.switcher-action.action:not(:disabled),.switcher-circle.switcher-action::after{border-color:Highlight;box-shadow:none}
+}

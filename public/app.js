@@ -343,6 +343,7 @@
     if(['sleep-confirmation','device-sleeping','wake-device'].includes(page.scene)){
       scene.append(desktop);renderSleepScene(page,scene,desktop,perform);return scene;
     }
+    if(page.scene==='switcher-panel'){scene.append(desktop);renderSwitcherPanel(page,scene,desktop,perform);return scene;}
     if(page.scene==='dashboard'){
       desktop.append(renderDashboard(page,scene.reviewItems,perform));
       const reviewed=dashboardTools.find(tool=>tool.id===page.highlight);
@@ -363,10 +364,11 @@
       shortcuts.append(item);
     }
     desktop.append(shortcuts);
+    if(Number.isInteger(page.switcherStep))renderSwitcherWindows(page.switcherStep,desktop);
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -406,7 +408,7 @@
         if(!page.action)scene.reviewItems.push({tool,item});
         strip.append(item);
       }
-      if(['dashboard','pause','keyboard'].includes(page.action)){
+      if(['dashboard','pause','keyboard','switcher'].includes(page.action)){
         const label=el('span','menu-action-label','Select: '+(tools.find(tool=>tool.id===page.action).label));
         label.setAttribute('aria-hidden','true');
         strip.append(label);
@@ -429,11 +431,134 @@
     }
     if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
     if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
+    if(page.action==='switcher')scene.append(btn('Select Switcher',()=>perform('switcher'),'reflow-action action'));
     if(page.action==='keyboard')scene.append(btn('Select Keyboard',()=>perform('keyboard'),'reflow-action action'));
     if(page.action==='pause')scene.append(btn('Select Pause Gaze',()=>perform('pause'),'reflow-action action'));
     if(page.action==='resume')scene.append(btn('Select Resume Gaze',()=>perform('resume'),'reflow-action action'));
     if(page.scene==='menu'&&!page.action)scene.reflowItems=appendReflowTools(scene,tools,page);
     return scene;
+  }
+  // Chapter 7 ports MainWindow.SwitcherLesson.cs from the Windows trainer.
+  // All examples are deterministic, local diagrams. No processes, app lists,
+  // installed applications, folders or actual favorites are accessed.
+  function switcherPlace(node,x,y,w,h){
+    for(const [prop,value] of [['left',x],['top',y],['width',w],['height',h]])node.style[prop]=(value/12.8)+'cqw';
+    return node;
+  }
+  function renderSwitcherWindows(step,desktop){
+    function windowFrame(title,x,y,w,h,front){
+      const win=switcherPlace(el('section','switcher-window'+(front?' switcher-front':'')),x,y,w,h);
+      win.setAttribute('role','img');win.setAttribute('aria-label',title+', simulated '+(front?'foreground':'background')+' window');
+      win.setAttribute('data-app',title);win.setAttribute('data-front',String(front));
+      const body=el('div','switcher-window-visual');body.setAttribute('aria-hidden','true');
+      const caption=el('div','switcher-caption');
+      caption.append(el('span','',title),el('span','switcher-caption-controls','—     □     ×'));
+      body.append(caption);win.append(body);desktop.append(win);return body;
+    }
+    function label(parent,text,x,y,w,h,size,cls=''){
+      const n=switcherPlace(el('div','switcher-window-label '+cls,text),x,y,w,h);
+      n.style.fontSize=(size/12.8)+'cqw';parent.append(n);return n;
+    }
+    function block(parent,x,y,w,h,cls){const n=switcherPlace(el('div',cls),x,y,w,h);parent.append(n);return n;}
+    function talk(x,y,front){
+      const win=windowFrame('TD Talk',x,y,760,402,front);
+      block(win,1,39,758,362,'switcher-talk-surface');block(win,22,60,716,112,'switcher-talk-message');
+      label(win,'Hello!',39,71,682,60,35,'switcher-talk-text');
+      label(win,'Simulated TD Talk',25,180,710,29,16,'switcher-talk-subtitle');
+      ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach((row,i)=>{
+        const left=(760-(row.length*63-6))/2;
+        Array.from(row).forEach((letter,j)=>label(win,letter,left+j*63,218+i*46,57,40,20,'switcher-talk-key'));
+      });
+      label(win,'Space',220,356,320,35,16,'switcher-talk-key');
+    }
+    function explorer(x,y,front){
+      const win=windowFrame('File Explorer',x,y,680,382,front);
+      label(win,'Documents',20,40,154,33,16);
+      label(win,'×   +',175,40,76,33,16);
+      block(win,1,73,678,42,'switcher-explorer-toolbar');
+      label(win,'←    →    ↑    ↻',9,75,150,37,17);
+      label(win,'This PC  ›  Documents',161,78,298,31,14,'switcher-explorer-field');
+      label(win,'Search Documents',468,78,200,31,13,'switcher-explorer-field');
+      label(win,'+ New     Cut     Copy     Paste     Sort     View     …',15,116,650,35,14);
+      block(win,1,151,678,1,'switcher-explorer-divider');block(win,1,152,172,205,'switcher-explorer-sidebar');
+      for(const [i,name] of ['Home','Desktop','Downloads','Documents','Pictures','This PC'].entries())
+        label(win,name,7,157+i*31,160,29,14,'switcher-location'+(i===3?' switcher-location-selected':''));
+      block(win,173,152,1,205,'switcher-explorer-divider');
+      for(const [i,name] of ['Personal','Projects','Practice','Shared'].entries()){
+        const fx=200+i*115;
+        block(win,fx+24,183,56,56,'switcher-folder-art');
+        label(win,name,fx,245,104,30,14,'switcher-folder-label');
+      }
+      block(win,1,357,678,24,'switcher-explorer-toolbar');label(win,'4 items',12,357,120,24,12);
+    }
+    if(step<9)explorer(470,185,step<4);
+    if(step>=4)talk(155,70,step<9);
+    if(step>=9)explorer(420,160,true);
+  }
+  function renderSwitcherPanel(page,scene,desktop,perform){
+    const step=page.switcherStep;
+    scene.switcherPractice=true;
+    const panel=el('section','switcher-panel');panel.setAttribute('aria-label','Simulated Switcher');
+    const picker=step===13||step===14,open=step===8,editing=[12,15,17,18,19].includes(step),added=step>=15&&step<=18;
+    panel.setAttribute('data-picker',String(picker));panel.setAttribute('data-editing',String(editing));
+    const content=el('div','switcher-panel-content');panel.append(content);desktop.append(panel);
+    let actionLabel='';
+    function control(parent,label,id,x,y,w,h,cls,icon=null,required=false,text=''){
+      const canAct=required&&page.action===id;
+      const node=canAct?btn('',()=>perform(id),cls+' switcher-action action'):el('div',cls);
+      switcherPlace(node,x,y,w,h);
+      if(canAct)actionLabel=label;
+      node.setAttribute('aria-label',label);
+      if(!canAct)node.setAttribute('role','img');
+      if(icon){
+        const img=el('img');img.setAttribute('src','assets/tdcontrol/'+icon+'.svg?v=1');img.setAttribute('alt','');node.append(img);
+      }else if(text)node.append(el('span','',text));
+      parent.append(node);return node;
+    }
+    if(!picker&&!open)control(content,editing?'Done':'Edit',editing?'switcher-done':'switcher-edit',39,25,66,66,'switcher-circle',editing?'switcher-done':'switcher-edit',[11,15,16,19].includes(step));
+    if(!picker){
+      const favorites=control(content,'Favorites','',418,27,210,61,'switcher-tab',null,false,'Favorites');
+      const openTab=control(content,'Open','switcher-open-tab',698,27,210,61,'switcher-tab',null,step===7,'Open');
+      (open?openTab:favorites).setAttribute('data-selected','true');
+    }
+    control(content,'Close','switcher-close',1175,25,66,66,'switcher-circle','close',step===20);
+    let apps=open?['TD Talk','Microsoft Edge','File Explorer']:['TD Control','TD Talk','TD Phone','TD Browse','Communicator 5','TD Snap','Snap Scene'];
+    if(picker)apps.push('Microsoft Edge','File Explorer');
+    if(added&&!open)apps.push('File Explorer');
+    const grid=el('div','switcher-grid');grid.setAttribute('role','group');grid.setAttribute('aria-label',picker?'Available applications':open?'Open applications':'Favorite applications');content.append(grid);
+    const tilePosition=i=>[198+(i%5)*218,182+Math.floor(i/5)*186];
+    for(const [i,name] of apps.entries()){
+      const [cx,cy]=tilePosition(i),group=el('div','switcher-app');
+      group.setAttribute('data-app',name);
+      const id=name==='TD Talk'?'switcher-talk':name==='File Explorer'?(picker?'switcher-add-explorer':'switcher-explorer'):'';
+      const required=step===3&&name==='TD Talk'||[8,14].includes(step)&&name==='File Explorer';
+      const artwork=name==='File Explorer'?'folder':name==='Microsoft Edge'?'browser':null;
+      const tile=control(group,name,id,cx-46,cy-46,92,92,'switcher-tile',null,required,artwork?'':name);
+      if(artwork)tile.append(el('span','desktop-icon icon-'+artwork));
+      const label=switcherPlace(el('div','switcher-app-label',name),cx-100,cy+51,200,34);
+      label.setAttribute('aria-hidden','true');group.append(label);
+      if(editing)control(group,'Remove '+name+' from Favorites','switcher-remove',cx+50-21.5,cy-44-21.5,43,43,'switcher-circle switcher-remove','switcher-minus',step===17&&name==='File Explorer');
+      grid.append(group);
+    }
+    if(editing&&!picker&&!open){
+      for(let i=apps.length;i<15;i++){
+        const [cx,cy]=tilePosition(i);
+        const empty=control(grid,'Add favorite at position '+(i+1),'switcher-add-slot',cx-46,cy-46,92,92,'switcher-tile switcher-empty','switcher-plus',step===12&&i===apps.length);
+        empty.setAttribute('data-position',String(i+1));
+      }
+    }
+    if(step===18){
+      content.setAttribute('aria-hidden','true');content.setAttribute('inert','');
+      const shade=el('div','switcher-confirm-shade');
+      const confirm=switcherPlace(el('section','switcher-confirm'),330,225,620,270);
+      confirm.setAttribute('aria-label','Simulated removal confirmation');
+      const prompt=switcherPlace(el('p','switcher-confirm-question','Remove File Explorer from Favorites?'),20,35,580,75);
+      confirm.append(prompt);
+      control(confirm,'Remove','switcher-confirm-remove',70,160,220,65,'switcher-confirm-button',null,true,'Remove');
+      control(confirm,'Cancel','',330,160,220,65,'switcher-confirm-button',null,false,'Cancel');
+      shade.append(confirm);panel.append(shade);
+    }
+    if(page.action&&actionLabel)scene.append(btn('Select '+actionLabel,()=>perform(page.action),'reflow-action action'));
   }
   // Port of the independent Windows trainer's MainWindow.KeyboardLesson.cs:
   // its 12-column layout, 4 rows, document, menu and original resource artwork.
@@ -846,7 +971,7 @@
       const coachBounds=coach.getBoundingClientRect();
       const sceneBounds=view.scene.getBoundingClientRect();
       const desktopWidth=view.scene.children[0]?.getBoundingClientRect()?.width;
-      const crampedAction=view.hasActions && desktopWidth>0 && desktopWidth<(view.scene.keyboardPractice?(view.scene.keyboardSmall?900:760):400);
+      const crampedAction=view.hasActions && desktopWidth>0 && desktopWidth<(view.scene.keyboardPractice?(view.scene.keyboardSmall?900:760):view.scene.switcherPractice?640:400);
       if(narrow.matches || crampedAction || overflows(coach) || overflows(copy) || overflows(controls) ||
          coachBounds.bottom>controlBounds.top+2 || sceneBounds.bottom>controlBounds.top+2 ||
          controlBounds.bottom>window.innerHeight+2){

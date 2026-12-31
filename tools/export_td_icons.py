@@ -24,7 +24,9 @@ KEYS = {'help': ('Info',0x4c), 'keyboard': ('Keyboard',0x4f),
         'resume': ('StartGaze',0x96), 'pause-accent': ('Pause',0x6f),
         'keyboard-resize': ('KeyboardResize',0x52), 'keyboard-move-down': ('MoveKeyboardDown',0x60),
         'keyboard-move-up': ('MoveKeyboardUp',0x62), 'keyboard-language': ('ChangeKeyboardLanguage',0xaf),
-        'keyboard-trace': ('TraceToggle',0xc1)}
+        'keyboard-trace': ('TraceToggle',0xc1),
+        'switcher-edit': ('Edit',0x2e), 'switcher-done': ('CheckMark',0x0c),
+        'switcher-minus': ('Minus',0x73), 'switcher-plus': ('Plus',0x75)}
 BRUSH = {2:'#FAFAFA', 3:'#FFD267', 6:'#111111'}
 KEY_START, VALUE_START = 8022,13902
 FIXED = {3:3,4:0,7:2,8:0,11:2,12:0,46:2,56:4}
@@ -136,6 +138,16 @@ def convert(data,destination):
                 attr,ref=struct.unpack('<HH',d);assert attr==4
             if kind==6:
                 attr,serializer=struct.unpack_from('<HH',d)
+                # Edit.Light has a clipped transparent frame preceding the visible
+                # reference-brush artwork. Skip only the verified invisible records.
+                if name=='switcher-edit' and (attr,serializer)==(6,746):
+                    continue
+                if name=='switcher-edit' and (attr,serializer)==(4,744):
+                    assert d[4:]==bytes.fromhex('01ffffff00')
+                    continue
+                if name=='switcher-edit' and ref is None:
+                    assert (attr,serializer)==(5,746)
+                    continue
                 assert attr==5 and serializer==746 and ref is not None
                 path,rule,pts=geometry(d[4:])
                 shapes.append((BRUSH[refs[ref]],rule,path));coords.extend(pts)

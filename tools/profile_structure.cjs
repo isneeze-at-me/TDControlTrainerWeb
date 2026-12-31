@@ -73,7 +73,7 @@ function runChapter(chapter,record){
     begin=snapshot();
     const a=chapter.pages[i].action;
     if(a==='reveal')button('↓  Look Below the Screen').click();
-    else if(a==='dashboard'||a==='pause'||a==='keyboard')nodes().find(n=>n.className==='tool tool-action action').click();
+    else if(a==='dashboard'||a==='pause'||a==='keyboard'||a==='switcher')nodes().find(n=>n.className==='tool tool-action action').click();
     else if(a==='resume')nodes().find(n=>n.className==='tool tool-action action resume-tool').click();
     else if(a==='calibrate'||a==='sleep')nodes().find(n=>n.className==='dashboard-tool dashboard-action action').click();
     else if(a==='confirm-sleep')button('Sleep').click();
@@ -82,6 +82,7 @@ function runChapter(chapter,record){
     else if(a==='close-calibration')button('Close').click();
     else if(a==='center-target'||a==='corner-targets')for(const target of nodes().filter(n=>n.className==='calibration-target action'))target.click();
     else if(a==='keyboard-exercise'){for(const key of chapter.pages[i].keys)nodes().find(n=>(n.className||'').split(' ').includes('keyboard-expected')).click();if(!chapter.pages[i].auto)button('Next').click();}
+    else if(a?.startsWith('switcher-'))nodes().find(n=>(n.className||'').split(' ').includes('switcher-action')).click();
     else if(!a)button('Next').click();
     else throw new Error('Add a benchmark driver for the new action: '+a);
   }
