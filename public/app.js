@@ -690,7 +690,7 @@
       const img=el('img');img.setAttribute('src','assets/tdcontrol/'+asset+'.svg?v=1');img.setAttribute('alt','');n.append(img);return n;
     }
     let currentCaption='',frame,phase=-1;
-    const windows=switcherWindowRenderer(visual);
+    const windows=switcherWindowRenderer(mode==='continuous'?background:visual);
     if(mode==='interaction'){
       const trace=circle('mode-trace mode-gold-trace',270,430,190);
       const activator=icon('mode-activator',211,303,64);
@@ -733,10 +733,10 @@
       const left=icon('mode-left-click',595,285,64);
       // Magnified sample of the same simulated folder, using the trainer's
       // existing target-window and folder artwork. Never capture the desktop.
-      const adjust=circle('mode-zoom mode-adjust-target',830,320,196);
-      node('switcher-folder-art',8,49,180,100,adjust);
+      const adjust=circle('mode-zoom mode-adjust-target',830,320,420);
+      node('switcher-folder-art',20,105,380,210,adjust);
       const crosshair=el('span','mode-crosshair');adjust.append(crosshair);
-      const double=icon('mode-double-click',980,285,64);
+      const double=icon('mode-double-click',1100,285,64);
       const menu=el('div','mode-continuous-menu');visual.append(menu);
       node('mode-continuous-bar',300,601,680,88,menu);
       for(const x of [402,878])node('mode-continuous-divider',x,613,1,64,menu);
@@ -771,6 +771,7 @@
         move(left,target+125,285,64);
         visible(left,t<12&&local>=2&&local<4.5);mark(left,t<12&&local>=3.8);
         visible(adjust,adjusting);
+        if(background.modeBlurred!==adjusting){background.modeBlurred=adjusting;background.setAttribute('data-blur',String(adjusting));}
         const correction=Math.max(0,Math.min(1,(t-25.5)/2));
         crosshair.style.left=(25+25*correction)+'%';
         crosshair.style.top=(35+15*correction)+'%';
