@@ -414,7 +414,7 @@
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(!page.modesExample&&page.scene!=='mode-demo'&&!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!page.modesExample&&page.scene!=='mode-demo'&&page.scene!=='interaction-details'&&!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -423,6 +423,7 @@
     taskbar.append(taskItems,el('span','tray','◈  ▰  2:30 PM'));
     desktop.append(taskbar);
     if(page.scene==='mode-demo'){scene.append(desktop);renderModeDemo(page,scene,desktop);return scene;}
+    if(page.scene==='interaction-details'){scene.append(desktop);renderInteractionDetails(page,scene,desktop,perform);return scene;}
     if(page.modesExample)desktop.append(switcherPlace(el('div','mode-menu-example','Example: only Continuous Mode enabled'),200,100,880,54));
     if(page.scene==='keyboard'){scene.append(desktop);renderKeyboard(page,scene,desktop,perform);return scene;}
     if(hasCatVideo&&!scene.catVideoWindow)renderCatVideo(scene,desktop);
@@ -865,6 +866,199 @@
     buttons.push(btn('',toggle,'mode-playback'),btn('',toggle,'mode-playback-reflow'));
     panel.append(buttons[0]);scene.append(buttons[1]);updateButtons();paint();
     scene.demo={resume,suspend,mute(){captionNarration=false;captionVoice=false;},dispose(){disposed=true;suspend();}};
+  }
+  // Chapter 9 follows the independent desktop trainer's InteractionDetails
+  // lesson. All targets, file selections and scroll positions are simulated.
+  const detailsTools=[
+    ['LeftClick','Left Click','mode-left-click',508,257],['DoubleClick','Double Click','mode-double-click',476,396],
+    ['RightClick','Right Click','mode-right-click',772,257],['Scroll','Scroll','mode-scroll',640,194],
+    ['DragDrop','Click & Drag','mode-drag-drop',804,396],['Keyboard','Keyboard','keyboard',712,512],
+    ['FineTune','Adjust Target','mode-fine-tune',568,512],['ModifierShift','Shift','mode-shift',57,205],
+    ['ModifierControl','Ctrl','mode-control',57,360],['ModifierAlt','Alt','mode-alt',57,515],
+    ['Info','Help','help',1223,287],['Close','Close','close',1223,433]
+  ];
+  function renderInteractionDetails(page,scene,desktop,perform){
+    const step=page.detailsPage,action=page.action?.replace('details-','')||'';
+    const bg=el('div','mode-background details-background'),panel=el('section','details-panel');
+    panel.setAttribute('aria-label','Interaction Menu practice diagram');
+    bg.setAttribute('aria-hidden','true');
+    for(const child of Array.from(desktop.children)){desktop.removeChild(child);bg.append(child);}
+    desktop.append(bg,panel);
+    const windows=switcherWindowRenderer(bg);
+    const node=(parent,cls,x,y,w,h,content)=>{const n=switcherPlace(el('div',cls,content),x,y,w,h);parent.append(n);return n;};
+    const centered=(parent,cls,x,y,d)=>node(parent,cls,x-d/2,y-d/2,d,d);
+    const position=(n,x,y,w,h=w)=>{n.style.left=(x-w/2)/12.8+'cqw';n.style.top=(y-h/2)/12.8+'cqw';};
+    const show=(n,on)=>{n.hidden=!on;if(on)n.removeAttribute('hidden');else n.setAttribute('hidden','');};
+    let busy=false,alternative=null,required=null;
+    function choose(id){if(busy||id!==action)return;if(id==='down'||id==='up'){animateScroll(id==='down');return;}perform(page.action);}
+    function actionButton(parent,cls,id,label,x,y,d,asset){
+      const b=switcherPlace(btn('',()=>choose(id),cls+' action'),x-d/2,y-d/2,d,d);
+      b.setAttribute('aria-label',label);b.setAttribute('data-details-action',id);
+      if(asset){const image=el('img');image.setAttribute('src','assets/tdcontrol/'+asset+'.svg?v=1');image.setAttribute('alt','');b.append(image);}
+      else b.append(el('span','sr-only',label));
+      parent.append(b);required=b;
+      alternative=btn(label,()=>choose(id),'reflow-action action');scene.append(alternative);
+      return b;
+    }
+    function icon(parent,id,label,asset,x,y,active=false,review=false){
+      const b=active?actionButton(parent,'details-icon',id,'Select '+label,x,y,64,asset):centered(parent,'details-icon',x,y,64);
+      b.setAttribute('data-icon',asset);b.setAttribute('aria-label',label);
+      if(!active){const image=el('img');image.setAttribute('src','assets/tdcontrol/'+asset+'.svg?v=1');image.setAttribute('alt','');b.append(image);}
+      if(review)b.setAttribute('data-review','true');
+      return b;
+    }
+    function ring(x,y,d=190,label='Select highlighted target'){
+      return actionButton(panel,'details-target',action,label,x,y,d);
+    }
+    function trace(x,y,d=190){return centered(panel,'mode-trace mode-gold-trace',x,y,d);}
+    function folder(moved=false,search=false){
+      const win=windows.windowFrame('Documents — File Explorer',280,100,860,520,true);
+      windows.block(win,2,40,856,55,'switcher-explorer-toolbar');
+      windows.label(win,'Home  ›  Documents',30,44,530,44,21);
+      windows.block(win,2,95,856,423,'mode-continuous-desktop');
+      if(!moved){windows.block(win,150,190,76,90,'mode-file-paper');windows.label(win,'Sample.txt',120,288,140,35,20,'switcher-folder-label');}
+      windows.block(win,485,208,90,65,'switcher-folder-art');windows.label(win,moved?'Archive (1 file)':'Archive',450,288,160,35,20,'switcher-folder-label');
+      if(search){windows.block(win,570,48,220,38,'details-search');windows.label(win,'Search Documents',580,50,205,34,17);}
+    }
+    let sheet=null;
+    function documentPage(offset=0){
+      const win=windows.windowFrame('Sample document',260,80,840,550,true);
+      windows.block(win,2,40,836,508,'mode-continuous-desktop');
+      const viewport=node(win,'details-document-viewport',25,55,790,480);
+      sheet=node(viewport,'details-document-sheet',0,0,790,780);
+      const paragraphs=['A day at the park','Take your time and enjoy the fresh air.','Find a quiet place to relax.','Watch the clouds or listen to the birds.','Bring a book or enjoy some music.','Take a moment to notice your surroundings.','Planning your next outing','Choose a comfortable spot in the shade.','Bring water and anything you might need.','Enjoy the afternoon at your own pace.','You can always come back another day.'];
+      paragraphs.forEach((text,i)=>{const n=node(sheet,'details-document-line'+(i===0||i===6?' details-document-heading':''),15,15+i*65,760,30,text);});
+      scrollToOffset(offset);
+    }
+    function scrollToOffset(offset){if(sheet){sheet.style.transform='translateY('+(-offset/12.8)+'cqw)';sheet.setAttribute('data-offset',String(Math.round(offset)));}}
+    function anchor(label=true){centered(panel,'details-anchor',640,355,48);if(label)node(panel,'details-anchor-label',679,338,180,34,'Scroll anchor');}
+    function zoom(tx,ty,d=196,blue=false){
+      const lens=centered(panel,'mode-zoom details-zoom',640,360,d);
+      if(blue)lens.setAttribute('data-review','true');
+      const copy=bg.cloneNode(true);copy.className='mode-background details-zoom-surface';
+      copy.removeAttribute('data-blur');copy.setAttribute('aria-hidden','true');
+      const scale=d/92;
+      switcherPlace(copy,d/2-tx*scale,d/2-ty*scale,1280,720);
+      copy.style.transform='scale('+scale+')';lens.append(copy,el('span','mode-crosshair'));
+      return lens;
+    }
+    function menu(tx,ty,active='',review='',precision=false,blue=false){
+      const group=node(panel,'details-menu',0,0,1280,720);
+      const lens=zoom(tx,ty,precision?400:196,blue);panel.removeChild(lens);group.append(lens);
+      const items=new Map();
+      if(!precision)for(const [id,label,asset,x,y] of detailsTools)items.set(id,icon(group,id,label,asset,x,y,id===active,id===review));
+      return {group,items,lens};
+    }
+    let blurred=null;
+    const blur=on=>{if(blurred!==on){blurred=on;bg.setAttribute('data-blur',String(on));}};
+    function scrollArrow(down){
+      const b=actionButton(panel,'details-scroll-arrow',down?'down':'up',down?'Simulate looking down':'Simulate looking up',640,down?495:260,108);
+      b.append(el('span','',down?'↓':'↑'));return b;
+    }
+    function animateScroll(down){
+      busy=true;required.disabled=alternative.disabled=true;show(required,false);
+      if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){scrollToOffset(down?260:0);perform(page.action);return;}
+      let ticks=0,timer=null,disposed=false;
+      const suspend=()=>{if(timer!==null)window.clearTimeout(timer);timer=null;};
+      const resume=()=>{if(disposed||timer!==null||document.hidden||lessonView?.scene!==scene)return;
+        timer=window.setTimeout(()=>{timer=null;if(disposed||lessonView?.scene!==scene)return;
+          const p=Math.min(1,++ticks/19),e=p*p*(3-2*p);
+          scrollToOffset(260*(down?e:1-e));if(p===1){perform(page.action);return;}resume();
+        },80);
+      };
+      scene.demo={resume,suspend,dispose(){disposed=true;suspend();}};resume();
+    }
+    if(step<=4){
+      const captions=[
+        ['Left Click','Double Click','Right Click','Scroll','Click & Drag','Keyboard'],
+        ['The Trace follows your gaze, but the mouse pointer stays put.','After you hold your gaze steady, the mouse pointer moves to your target.'],
+        ['Look at the folder for a moment.','The Activator appears.','Look at the Activator.','The Interaction Menu opens.'],
+        ['The close-up shows exactly where your action will happen.']
+      ][step-1];
+      const boundaries=[[0,1.5,3,4.5,6,7.5,9],[0,3.8,8],[0,3.8,5,6,8],[0,8]][step-1];
+      let m=null,tr=null,activator=null,pointer=null;
+      if(step===1||step===3||step===4)m=menu(73,285,'','',false,step===4);
+      if(step===2||step===3){tr=trace(420,430);if(step===2)pointer=node(panel,'details-pointer',420,430,32,40);else activator=icon(panel,'RadialMenu','Activator','mode-activator',211,303);}
+      detailsPlayback(scene,panel,boundaries,(t,i)=>{
+        if(step===1){blur(true);const selected=['LeftClick','DoubleClick','RightClick','Scroll','DragDrop','Keyboard'][i];for(const [id,b] of m.items)b.setAttribute('data-review',String(id===selected));}
+        else if(step===4)blur(true);
+        else{
+          const f=Math.min(1,t/2),fixed=t>=3.8,opened=step===3&&t>=6;
+          position(tr,420+(73-420)*f,430+(285-430)*f+(step===2?65*Math.sin(f*Math.PI):0),190);
+          tr.style.opacity=fixed?'1':'.45';show(tr,!opened);blur(opened);
+          if(pointer){pointer.style.left=(fixed?73:420)/12.8+'cqw';pointer.style.top=(fixed?285:430)/12.8+'cqw';}
+          if(activator){show(activator,fixed&&!opened);activator.setAttribute('data-review',String(t>=5));show(m.group,opened);}
+        }
+        return captions[i];
+      },step!==1);
+      return;
+    }
+    if(step>=5&&step<=16){blur(true);menu(73,285,'',page.detailsHighlight);return;}
+    if(step===51)return;
+    let tx=73,ty=285;
+    if(step>=24&&step<=28||step>=36&&step<=42){folder(step===42);tx=468;ty=335;}
+    if(step>=29&&step<=35){documentPage(step===33?260:0);tx=640;ty=355;}
+    if(step>=43&&step<=47){folder(false,true);tx=step>=46?955:845;ty=166;}
+    if(step>=20&&step<=22)node(bg,'details-folder-selected',25,240,96,96);
+    if(step===28)node(bg,'details-context-menu',468,335,220,170,'Open\n\nRename\n\nProperties');
+    if(step===34){
+      node(panel,'details-reading-guide',300,341,740,30);anchor(false);
+      const gaze=node(panel,'details-eyes',310,341,46,32,'👀');
+      const captions=['Read at the anchor height. The page stays still.','Look just below the anchor to bring the next line up.','Return to the anchor and read the next line.','Look down briefly again.','Return to the anchor and keep reading.'];
+      const bounds=[0,4,7,11,14,18];
+      detailsPlayback(scene,panel,bounds,(t,i)=>{
+        const local=t-bounds[i],moving=i===1||i===3;
+        const p=Math.min(1,local/2.6),offset=i===0?0:i===2?65:i===4?130:(i===1?0:65)+65*Math.max(0,Math.min(1,(p-.18)/.64));
+        scrollToOffset(offset);
+        position(gaze,moving?640:325+590*Math.min(1,local/3.4),moving?355+82*Math.sin(Math.PI*p):355,46,32);
+        return captions[i];
+      });return;
+    }
+    if(step===32||step===33||step===35){anchor();icon(panel,'Close','Close','close',1223,360,action==='Close');if(step!==35)scrollArrow(step===32);return;}
+    if(step===39||step===40){
+      node(panel,'details-drag-line',468,333,342,3);
+      if(step===39)ring(810,335,190,'Select Archive folder');
+      else{trace(810,335);icon(panel,'Drop','Drop','mode-drop',950,335,true);}return;
+    }
+    if(action==='precision'){
+      blur(true);menu(step===41?810:955,step===41?335:166,'','',true);
+      ring(640,360,76,step===41?'Select Archive in enlarged view':'Select corrected target');return;
+    }
+    if(action==='target'){
+      ring(tx,ty,190,step===29?'Select scroll anchor':step===43?'Select search field':step===25||step===36?'Select sample file':'Select Documents folder');return;
+    }
+    if(action==='RadialMenu'){
+      trace(tx,ty);icon(panel,'RadialMenu','Activator','mode-activator',tx<640?tx+140:tx-140,ty<210?ty+35:ty,true);return;
+    }
+    if(action){blur(true);menu(tx,ty,action);return;}
+    if(step===42)node(bg,'details-result-label',750,425,155,36,'Sample.txt moved');
+  }
+  // Playback shares the lesson lifecycle: bounded updates, local first-loop
+  // speech, reduced-motion opt-in, and cancellation on navigation/hidden tabs.
+  function detailsPlayback(scene,panel,boundaries,frame,narrateCaptions=true){
+    const caption= switcherPlace(el('div','mode-caption'),135,575,1010,78);
+    const reflow=el('p','mode-caption-reflow');panel.append(caption);scene.append(reflow);
+    let elapsed=0,timer=null,disposed=false,paused=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+    let first=true,spoken='',message='',canNarrate=saved.speak&&narrateCaptions,captionVoice=false;
+    const duration=boundaries[boundaries.length-1],buttons=[];
+    const stage=()=>Math.min(boundaries.length-2,boundaries.findIndex((b,i)=>i>0&&elapsed<b)-1);
+    function paint(){const i=Math.max(0,stage()),next=frame(elapsed,i);if(next!==message){caption.textContent=reflow.textContent=message=next;}}
+    function read(){if(!first||!canNarrate||!saved.speak||!message||message===spoken||synth?.speaking||synth?.pending)return;
+      spoken=message;try{const voice=selectLocalVoice();if(!isLocalEnglish(voice))return;const u=new SpeechSynthesisUtterance(message);u.voice=voice;u.lang=voice.lang;u.rate=.95;captionVoice=true;u.onend=u.onerror=()=>{captionVoice=false;};synth.speak(u);}catch{captionVoice=false;}}
+    const eligible=()=>!disposed&&!paused&&!document.hidden&&lessonView?.scene===scene;
+    function suspend(){if(timer!==null)window.clearTimeout(timer);timer=null;panel.setAttribute('data-playing','false');if(captionVoice){captionVoice=false;stopSpeech();}}
+    function resume(){if(!eligible()||timer!==null)return;panel.setAttribute('data-playing','true');
+      timer=window.setTimeout(()=>{timer=null;if(!eligible())return;
+        if(!saved.speak)canNarrate=false;
+        if(elapsed===0&&first&&canNarrate&&(synth?.speaking||synth?.pending)){resume();return;}
+        read();let next=elapsed+.08,boundary=boundaries.find(b=>b>elapsed)??duration;
+        if(first&&canNarrate&&(synth?.speaking||synth?.pending)&&next>=boundary)next=Math.max(elapsed,boundary-.001);
+        if(next>=duration){first=false;next%=duration;}elapsed=next;paint();resume();
+      },80);}
+    function update(){for(const b of buttons){b.textContent=paused?'Play':'Pause';b.setAttribute('aria-label',(paused?'Play':'Pause')+' demonstration');}}
+    function toggle(){paused=!paused;update();if(paused)suspend();else resume();}
+    buttons.push(btn('',toggle,'mode-playback'),btn('',toggle,'mode-playback-reflow'));panel.append(buttons[0]);scene.append(buttons[1]);update();paint();
+    scene.demo={resume,suspend,mute(){canNarrate=false;captionVoice=false;},dispose(){disposed=true;suspend();}};
   }
   // Port of the independent Windows trainer's MainWindow.KeyboardLesson.cs:
   // its 12-column layout, 4 rows, document, menu and original resource artwork.

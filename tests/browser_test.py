@@ -524,6 +524,38 @@ try:
         expect(modes.locator('.mode-overlays-row')).to_have_count(3)
         expect(modes.locator('.mode-demo')).to_have_count(0)
         modes.close()
+        # Chapter 9 — all guided pages; reduced motion completes scrolling
+        # immediately while retaining the document and fixed anchor.
+        details=browser.new_page(viewport={'width':1366,'height':912},reduced_motion='reduce')
+        details.on('pageerror',lambda err:failures.append(str(err)))
+        details.goto(url)
+        details.get_by_role('button',name='Speak',exact=True).click()
+        details.get_by_role('navigation',name='Chapter pages').get_by_role('button',name='Next').click()
+        details.get_by_role('button',name='9. Interaction Menu Details').click()
+        for i in range(1,52):
+            expect(details.locator('.progress')).to_have_attribute('aria-valuetext',f'Page {i} of 51')
+            target=details.locator('[data-details-action]')
+            if i==19:
+                expect(details.locator('.details-background')).to_have_attribute('data-blur','true')
+                expect(details.locator('.details-zoom')).to_be_visible()
+            if i==32 or i==33:
+                expect(details.locator('.details-anchor')).to_be_visible()
+            if i==33:
+                expect(details.locator('.details-document-sheet')).to_have_attribute('data-offset','260')
+            if i==40:
+                expect(target.locator('img')).to_have_attribute('src','assets/tdcontrol/mode-drop.svg?v=1')
+                assert target.locator('img').evaluate('e=>e.complete && e.naturalWidth>0')
+            if i==41 or i==46:
+                lens=details.locator('.details-zoom').bounding_box()
+                button=target.bounding_box()
+                assert lens['width']>button['width']*4
+            if target.count():
+                expect(details.get_by_role('button',name='Next',exact=True)).to_be_disabled()
+                target.click()
+            else:
+                details.get_by_role('button',name='Next',exact=True).click()
+        expect(details.get_by_role('button',name='9. Interaction Menu Details')).to_contain_text('Complete')
+        details.close()
         # Separate browser context: test privacy page at narrow widths and
         # confirm that clearing removes only the trainer entry.
         private_page=browser.new_page(viewport={'width':320,'height':640})

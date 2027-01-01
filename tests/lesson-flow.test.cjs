@@ -7,6 +7,7 @@ class Element {
   constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.listeners={};this.style={};this.textContent='';this.disabled=false;if(tag==='video'){this.paused=true;this.play=()=>{this.paused=false;};this.pause=()=>{this.paused=true;};this.load=()=>{this.released=true;};}}
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children=nodes;}
+  cloneNode(deep=false){const n=new Element(this.tag);n.className=this.className;n.attrs={...this.attrs};n.style={...this.style};n.textContent=this.textContent;if(deep)n.children=this.children.map(c=>c.cloneNode(true));return n;}
   replaceChild(node,old){const i=this.children.indexOf(old);if(i<0)throw new Error("Missing child");this.children[i]=node;return old;}
   removeChild(node){const i=this.children.indexOf(node);if(i<0)throw new Error("Missing child");this.children.splice(i,1);return node;}
   removeAttribute(k){delete this.attrs[k];}
@@ -1175,4 +1176,73 @@ test('Continuous Mode overview repeats single Left Click without advanced menus 
   app.tick(2500);assert(left.hidden&&selection[0].hidden&&!selection[1].hidden);
   app.tick(1500);assert(left.hidden&&selection.every(n=>n.hidden));
   assert.equal(app.nodes().find(e=>e.className==='mode-caption').textContent,'Look at a file and hold your gaze.');
+});
+
+test('Chapter 9 follows all 51 desktop lesson pages with guided actions and fixed-anchor scrolling',()=>{
+  const app=boot();app.ids.speech.click();app.button('Next').click();
+  const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='9. Interaction Menu Details');
+  assert(!chapter.disabled);chapter.click();
+  const find=cls=>app.nodes().find(e=>e.className===cls);
+  const required=()=>app.nodes().filter(e=>e.attrs['data-details-action']);
+  const next=()=>app.button('Next').click();
+  assert.equal(app.progress(),'Page 1 of 51');
+  assert.equal(app.timerCount(),1);
+  app.tick(1600);
+  assert.equal(app.nodes().find(e=>e.attrs['data-icon']==='mode-double-click').attrs['data-review'],'true');
+  next();assert.equal(app.timerCount(),1);assert(find('details-pointer'));
+  next();assert.equal(app.timerCount(),1);assert(find('details-menu').hidden);
+  app.tick(6100);assert(!find('details-menu').hidden);
+  next();assert.equal(find('mode-zoom details-zoom').attrs['data-review'],'true');
+  next();assert.equal(app.timerCount(),0);
+  const overview=['mode-left-click','mode-double-click','mode-right-click','mode-scroll','mode-drag-drop','keyboard','mode-fine-tune','mode-shift','mode-control','mode-alt','help','close'];
+  for(const asset of overview){
+    assert.equal(app.nodes().filter(e=>e.className==='details-icon').length,12);
+    assert.equal(app.nodes().find(e=>e.attrs['data-icon']===asset).attrs['data-review'],'true');
+    assert.equal(required().length,0);next();
+  }
+  const actions={17:'target',18:'RadialMenu',19:'LeftClick',21:'target',22:'RadialMenu',23:'DoubleClick',25:'target',26:'RadialMenu',27:'RightClick',29:'target',30:'RadialMenu',31:'Scroll',32:'down',33:'up',35:'Close',36:'target',37:'RadialMenu',38:'DragDrop',39:'destination',40:'Drop',41:'precision',43:'target',44:'RadialMenu',45:'FineTune',46:'precision',47:'LeftClick',48:'target',49:'RadialMenu',50:'Close'};
+  for(let p=17;p<=51;p++){
+    assert.equal(app.progress(),'Page '+p+' of 51');
+    if(p===20)assert(find('details-folder-selected'));
+    if(p===24)assert(app.nodes().some(e=>e.attrs['data-app']==='Documents — File Explorer'));
+    if(p===28)assert(find('details-context-menu'));
+    if(p===32||p===33||p===34||p===35){
+      assert(find('details-anchor'));assert(find('details-document-sheet'));
+      if(p===33)assert.equal(find('details-document-sheet').attrs['data-offset'],'260');
+    }
+    if(p===34){const anchor=find('details-anchor'),top=anchor.style.top;app.tick(5500);assert.equal(anchor.style.top,top);assert(Number(find('details-document-sheet').attrs['data-offset'])>0);assert(find('details-eyes'));}
+    if(p===39||p===40)assert(find('details-drag-line'));
+    if(p===40)assert.equal(required()[0].children[0].attrs.src,'assets/tdcontrol/mode-drop.svg?v=1');
+    if(p===41||p===46)assert.equal(parseFloat(find('mode-zoom details-zoom').style.width),400/12.8);
+    if(p===42)assert(app.has('Archive (1 file)'));
+    if(actions[p]){
+      assert(app.button('Next').disabled);assert.equal(required().length,1);assert.equal(required()[0].attrs['data-details-action'],actions[p]);
+      next();assert.equal(app.progress(),'Page '+p+' of 51');
+      required()[0].click();
+      if(p===32||p===33){
+        app.tick(800);assert.equal(app.progress(),'Page '+p+' of 51');
+        assert(Number(find('details-document-sheet').attrs['data-offset'])>0);
+        app.tick(800);
+      }
+    }else{assert(!app.button('Next').disabled);next();}
+  }
+  assert.equal(app.ids.main.className,'menu-view');
+  assert.deepEqual(JSON.parse(app.storage.get(key)).completed,[9]);assert.equal(app.timerCount(),0);
+  assert.equal(app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='9. Interaction Menu Details').attrs['data-complete'],'true');
+});
+
+test('Chapter 9 resumes scrolling exercise, supports reduced motion and prevents stale action callbacks',()=>{
+  const storage=new Map([[choiceKey,'on'],[key,JSON.stringify({speak:false,checkpoint:{chapter:9,page:31},completed:[]})]]);
+  const app=boot(storage,{},0,{reduced:true,narrow:true,desktopWidth:320});
+  app.chapter().click();assert.equal(app.progress(),'Page 32 of 51');
+  const down=app.nodes().find(e=>e.className==='reflow-action action');
+  down.click();assert.equal(app.progress(),'Page 33 of 51');
+  down.click();assert.equal(app.progress(),'Page 33 of 51');
+  const up=app.nodes().find(e=>e.className==='reflow-action action');
+  up.click();assert.equal(app.progress(),'Page 34 of 51');
+  assert.equal(app.timerCount(),0);
+  app.button('Play').click();assert.equal(app.timerCount(),1);
+  app.setHidden(true);assert.equal(app.timerCount(),0);
+  app.setHidden(false);assert.equal(app.timerCount(),1);
+  app.button('Menu').click();assert.equal(app.timerCount(),0);
 });

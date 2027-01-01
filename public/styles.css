@@ -590,3 +590,46 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
   .mode-demo{forced-color-adjust:none}
   .mode-playback{forced-color-adjust:auto}
 }
+
+/* Chapter 9 — guided interaction diagrams from the existing trainer. */
+.details-panel,.details-menu{position:absolute;inset:0;z-index:1;pointer-events:none}
+.details-panel [hidden]{display:none!important}
+.details-background .desktop-shortcuts,.details-zoom-surface .desktop-shortcuts{left:1.015625cqw;top:0;width:9.375cqw;display:block}
+.details-background .desktop-shortcut,.details-zoom-surface .desktop-shortcut{position:absolute;width:100%}
+.details-background .desktop-shortcut:nth-child(1),.details-zoom-surface .desktop-shortcut:nth-child(1){top:2.2cqw}
+.details-background .desktop-shortcut:nth-child(2),.details-zoom-surface .desktop-shortcut:nth-child(2){top:10.2cqw}
+.details-background .desktop-shortcut:nth-child(3),.details-zoom-surface .desktop-shortcut:nth-child(3){top:19.2cqw}
+.details-background .desktop-shortcut:nth-child(4),.details-zoom-surface .desktop-shortcut:nth-child(4){top:28.9cqw}
+.details-panel .details-icon,.details-panel .details-target,.details-panel .details-scroll-arrow{position:absolute;display:grid;place-items:center;border-radius:50%;min-width:0;min-height:0;padding:0}
+.details-icon{background:#111214;border:.14cqw solid #636368;box-shadow:0 0 0 .234375cqw #55565be6}
+.details-icon img{width:62%;height:62%;object-fit:contain;pointer-events:none}
+.details-panel button.details-icon,.details-panel button.details-target,.details-panel button.details-scroll-arrow{pointer-events:auto}
+.details-panel button.details-icon.action:not(:disabled){border:.19cqw solid #f3b51b;box-shadow:0 0 0 .38cqw #111,0 0 .85cqw #f3b51b}
+.details-panel button.details-icon::before,.details-panel button.details-target::before{content:"";position:absolute;inset:0;min-width:44px;min-height:44px;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%}
+.details-icon[data-review="true"]{outline:.32cqw solid #50d9ff;outline-offset:.58cqw}
+.details-panel button.details-target.action:not(:disabled){z-index:3;background:transparent;border:.23cqw solid #f3b51b;box-shadow:0 0 0 .38cqw #111,0 0 .85cqw #f3b51b}
+.details-zoom{background:#173858}
+.details-zoom[data-review="true"]{outline:.32cqw solid #50d9ff;outline-offset:.38cqw}
+.details-zoom-surface{transform-origin:0 0;isolation:isolate}
+.details-zoom .mode-crosshair{z-index:2}
+.details-folder-selected{position:absolute;background:#4c80ac33;border:.16cqw solid #93c5fa;border-radius:.31cqw;pointer-events:none}
+.details-context-menu{position:absolute;white-space:pre-line;background:#f5f5f5;color:#222;border:1px solid #999;border-radius:.4cqw;padding:.65cqw 1cqw;font-size:1.56cqw;line-height:1.15}
+.details-search{position:absolute;background:white;border:1px solid #777;border-radius:.23cqw}
+.details-document-viewport,.details-document-sheet,.details-document-line{position:absolute}
+.details-document-viewport{overflow:hidden}
+.details-document-line{display:flex;align-items:center;font-size:1.875cqw;color:#222;line-height:1.2}
+.details-document-heading{font-size:2.42cqw;font-weight:650}
+.details-anchor{position:absolute;border-radius:50%;border:.24cqw solid #f3b51b;box-shadow:0 0 0 .1cqw #70551b}
+.details-anchor-label{position:absolute;color:#333;font-size:1.56cqw;display:flex;align-items:center}
+.details-panel button.details-scroll-arrow{font-size:6.7cqw;background:#1768a5;line-height:1;border:.22cqw solid white}
+.details-drag-line{position:absolute;border-top:.25cqw dashed #111}
+.details-pointer{position:absolute;background:#111;clip-path:polygon(0 0,0 86%,31% 63%,54% 100%,77% 91%,54% 54%,100% 54%)}
+.details-pointer::after{content:"";position:absolute;inset:.13cqw;background:white;clip-path:polygon(0 0,0 86%,31% 63%,54% 100%,77% 91%,54% 54%,100% 54%)}
+.details-reading-guide{position:absolute;background:#50d9ff22;border:1px solid #50d9ff80}
+.details-eyes{position:absolute;display:grid;place-items:center;font-size:2.7cqw}
+.details-result-label{position:absolute;color:#24512b;font-size:1.38cqw;text-align:center}
+@media(forced-colors:active){
+ .details-icon,.details-panel button.details-icon.action:not(:disabled),.details-panel button.details-target.action:not(:disabled),.details-anchor{border-color:Highlight;box-shadow:none}
+ .details-icon[data-review="true"],.details-zoom[data-review="true"]{outline-color:Highlight}
+ .details-document-line,.details-anchor-label,.details-result-label{color:CanvasText}
+}
