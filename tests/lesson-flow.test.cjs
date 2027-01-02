@@ -1254,3 +1254,36 @@ test('Chapter 9 resumes scrolling exercise, supports reduced motion and prevents
   app.setHidden(false);assert.equal(app.timerCount(),1);
   app.button('Menu').click();assert.equal(app.timerCount(),0);
 });
+
+test('shared narration skips unchanged subtitles on adjacent pages and announces changed or resumed titles',()=>{
+  const storage=new Map([[choiceKey,'on'],[key,JSON.stringify({speak:true,checkpoint:{chapter:9,page:16},completed:[]})]]);
+  const app=boot(storage);
+  app.chapter().click();
+  const last=()=>app.spoken.at(-1);
+  const action=()=>app.nodes().find(e=>e.attrs['data-details-action']).click();
+  assert.match(last(),/^Left Click\./);
+  action();
+  assert.doesNotMatch(last(),/^Left Click\./);
+  assert.match(last(),/The Trace marks the chosen location\. Select the highlighted Activator\./);
+  action();
+  assert.doesNotMatch(last(),/^Left Click\./);
+  assert.match(last(),/Select the highlighted Left Click button\./);
+  app.button('Previous').click();assert.doesNotMatch(last(),/^Left Click\./);
+  action();action();
+  assert.doesNotMatch(last(),/^Left Click\./);
+  app.button('Next').click();assert.match(last(),/^Double Click\./);
+  app.button('Menu').click();app.chapter().click();assert.match(last(),/^Double Click\./);
+  app.button('Restart Lesson').click();assert.match(last(),/^Interaction Menu Overview\./);
+  app.button('Next').click();assert.doesNotMatch(last(),/^Interaction Menu Overview\./);
+});
+
+test('delayed local voice still skips a repeated subtitle and reads new instructions',()=>{
+  const storage=new Map([[choiceKey,'on'],[key,JSON.stringify({speak:true,checkpoint:{chapter:9,page:16},completed:[]})]]);
+  const app=boot(storage,{},0,null,[]);
+  app.chapter().click();assert.equal(app.spoken.length,0);
+  app.nodes().find(e=>e.attrs['data-details-action']).click();
+  app.setVoices([{lang:'en-US',localService:true}]);
+  assert.equal(app.spoken.length,1);
+  assert.doesNotMatch(app.spoken[0],/^Left Click\./);
+  assert.match(app.spoken[0],/Select the highlighted Activator/);
+});
