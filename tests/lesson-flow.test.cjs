@@ -1189,6 +1189,10 @@ test('Chapter 9 follows all 51 desktop lesson pages with guided actions and fixe
   assert.equal(app.timerCount(),1);
   app.tick(1600);
   assert.equal(app.nodes().find(e=>e.attrs['data-icon']==='mode-double-click').attrs['data-review'],'true');
+  app.tick(7500);
+  assert.equal(app.nodes().find(e=>e.attrs['data-icon']==='mode-fine-tune').attrs['data-review'],'true');
+  assert.equal(find('mode-caption').textContent,'Adjust Target');
+  assert.equal(app.nodes().filter(e=>e.attrs['data-review']==='true').length,1);
   next();assert.equal(app.timerCount(),1);assert(find('details-pointer'));
   next();assert.equal(app.timerCount(),1);assert(find('details-menu').hidden);
   app.tick(6100);assert(!find('details-menu').hidden);
