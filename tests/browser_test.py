@@ -535,6 +535,13 @@ try:
         for i in range(1,52):
             expect(details.locator('.progress')).to_have_attribute('aria-valuetext',f'Page {i} of 51')
             target=details.locator('[data-details-action]')
+            if i==1 or i==8:
+                scroll=details.locator('[data-icon="mode-scroll"]')
+                glyph=scroll.locator('img')
+                expect(glyph).to_be_visible()
+                outer,inner=scroll.bounding_box(),glyph.bounding_box()
+                assert inner['height'] < outer['height']*.6
+                assert abs(inner['y']+inner['height']/2-outer['y']-outer['height']/2)<2
             if i==19:
                 expect(details.locator('.details-background')).to_have_attribute('data-blur','true')
                 expect(details.locator('.details-zoom')).to_be_visible()
