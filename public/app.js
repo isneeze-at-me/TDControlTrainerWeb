@@ -970,17 +970,17 @@
     }
     if(step<=4){
       const captions=[
-        ['Left Click','Double Click','Right Click','Scroll','Click & Drag','Keyboard'],
+        ['Left Click','Double Click','Right Click','Scroll','Click & Drag','Keyboard','Adjust Target'],
         ['The Trace follows your gaze, but the mouse pointer stays put.','After you hold your gaze steady, the mouse pointer moves to your target.'],
         ['Look at the folder for a moment.','The Activator appears.','Look at the Activator.','The Interaction Menu opens.'],
         ['The close-up shows exactly where your action will happen.']
       ][step-1];
-      const boundaries=[[0,1.5,3,4.5,6,7.5,9],[0,3.8,8],[0,3.8,5,6,8],[0,8]][step-1];
+      const boundaries=[[0,1.5,3,4.5,6,7.5,9,10.5],[0,3.8,8],[0,3.8,5,6,8],[0,8]][step-1];
       let m=null,tr=null,activator=null,pointer=null;
       if(step===1||step===3||step===4)m=menu(73,285,'','',false,step===4);
       if(step===2||step===3){tr=trace(420,430);if(step===2)pointer=node(panel,'details-pointer',420,430,32,40);else activator=icon(panel,'RadialMenu','Activator','mode-activator',211,303);}
       detailsPlayback(scene,panel,boundaries,(t,i)=>{
-        if(step===1){blur(true);const selected=['LeftClick','DoubleClick','RightClick','Scroll','DragDrop','Keyboard'][i];for(const [id,b] of m.items)b.setAttribute('data-review',String(id===selected));}
+        if(step===1){blur(true);const selected=['LeftClick','DoubleClick','RightClick','Scroll','DragDrop','Keyboard','FineTune'][i];for(const [id,b] of m.items)b.setAttribute('data-review',String(id===selected));}
         else if(step===4)blur(true);
         else{
           const f=Math.min(1,t/2),fixed=t>=3.8,opened=step===3&&t>=6;
