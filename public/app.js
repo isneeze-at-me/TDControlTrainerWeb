@@ -156,7 +156,7 @@
     pendingNarration=null;
     try {synth?.cancel();} catch { /* Written instructions remain available. */ }
   }
-  function speakCurrent(page,version){
+  function speakCurrent(page,version,omitTitle=false){
     // A delayed voice list must never read an old page or speak after Menu,
     // Escape, Speak Off or pagehide.
     if(version!==speechVersion||!saved.speak||active?.pages[index]!==page)return;
@@ -166,12 +166,12 @@
     try {
       const voice=selectLocalVoice();
       if(!isLocalEnglish(voice)){
-        pendingNarration=voiceEvents?{page,version}:null;
+        pendingNarration=voiceEvents?{page,version,omitTitle}:null;
         announce(voiceMessage);return;
       }
       pendingNarration=null;
       if(status.textContent===voiceMessage||status.textContent===speechError)announce('');
-      const pieces=[page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
+      const pieces=[omitTitle?'':page.title.replace(/[.!?]$/, '')+'.',page.body,page.instruction,page.caption].filter(Boolean);
       const utterance=new SpeechSynthesisUtterance(pieces.join(' '));
       // Never submit an utterance without an explicitly selected local voice.
       utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.95;
@@ -219,15 +219,15 @@
       clearOverviewNarration();cachedVoice=null;pendingNarration=null;announce(speechError);
     }
   }
-  function narrate(page){
+  function narrate(page,omitTitle=false){
     stopSpeech();
-    if(saved.speak&&page)speakCurrent(page,speechVersion);
+    if(saved.speak&&page)speakCurrent(page,speechVersion,omitTitle);
   }
   function voicesChanged(){
     cachedVoice=null;canCacheVoice=true;
     // No polling or automatic repeat of an already spoken instruction.
     const pending=pendingNarration;
-    if(pending)speakCurrent(pending.page,pending.version);
+    if(pending)speakCurrent(pending.page,pending.version,pending.omitTitle);
   }
   // Some engines populate their list asynchronously; subscribe once. Where
   // list-change events are unsupported, each new lesson retries discovery.
@@ -335,7 +335,7 @@
     renderMenuPage();
     if(moveFocus) focusHeading();
   }
-  function start(chapter,page=0){menuPage=Math.floor(Math.max(0,chapters.indexOf(chapter))/chaptersPerPage);active=chapter;index=page;renderLesson();}
+  function start(chapter,page=0){menuPage=Math.floor(Math.max(0,chapters.indexOf(chapter))/chaptersPerPage);active=chapter;index=page;renderLesson(true);}
   function advance(source) {
     if(!active) return;
     const page=active.pages[index];
@@ -1546,9 +1546,13 @@
     content.append(coach,scene);layout.append(content,controls);
     return {chapter:active,layout,content,coach,copy,controls,progress,position,fill,prevButton,nextButton,measurements,currentPanel,currentIndex:index,scene,page,hasActions:active.pages.some(p=>p.action)};
   }
-  function renderLesson() {
+  function renderLesson(initial=false) {
     announce('');
     const page=active.pages[index];
+    // A fresh chapter, resume or explicit restart always introduces the title.
+    // Within the same lesson, read only the new content when the subtitle stays the same.
+    const previousPage=!initial&&lessonView?.chapter===active?lessonView.page:null;
+    const omitTitle=!!previousPage&&previousPage!==page&&previousPage.title===page.title;
     document.title=page.title+' | Chapter '+active.id+': '+active.title+' | TD Control Trainer';
     saved.checkpoint={chapter:active.id,page:index,...(active.id===6?{revision:2}:{})};save();
     const fresh=!lessonView||lessonView.chapter!==active;
@@ -1589,7 +1593,7 @@
       view.page=page;view.checkLayout?.();
     }
     view.scene.demo?.resume();
-    window.scrollTo(0,0);heading.focus();narrate(page);
+    window.scrollTo(0,0);heading.focus();narrate(page,omitTitle);
   }
   function complete(){
     const chapter=active;
