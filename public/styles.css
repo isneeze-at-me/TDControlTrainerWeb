@@ -637,3 +637,7 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
  .details-panel button.details-icon.action:not(:disabled)::after,.details-panel button.details-scroll-arrow.action:not(:disabled)::after{border-color:Highlight;box-shadow:none}
  .details-document-line,.details-anchor-label,.details-result-label{color:CanvasText}
 }
+
+/* Continuous Mode: preserve the original selected-action gold fill. */
+.continuous-panel .mode-continuous-tool[data-active="true"]{background:#ffd447;border-color:#ffd447}
+.continuous-panel .mode-adjust-target .mode-crosshair{z-index:2}

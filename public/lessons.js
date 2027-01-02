@@ -190,7 +190,35 @@ window.TRAINER_CHAPTERS = [
     {"title":"Canceling","body":"Close dismisses the menu without clicking the item.","scene":"interaction-details","detailsPage":50,"action":"details-Close","instruction":"Select the highlighted Close button."},
     {"title":"Practice with TD Control","body":"Try selecting a harmless item, opening a folder and canceling a menu using real TD Control. Practice scrolling in a document if you like. Select Next when you're ready to finish.","scene":"interaction-details","detailsPage":51}
   ]},
-  {id:10,title:'Continuous Mode',summary:'Practice repeated cursor actions.'},
+  {id:10,title:'Continuous Mode',summary:'Practice repeated cursor actions.',pages:[
+    {"title":"Continuous Mode","body":"Continuous Mode is useful when you want to repeat the same mouse action. The mouse pointer follows your eyes. Choose an action once, then use it on as many targets as you like.","scene":"continuous-detail","continuousPage":1},
+    {"title":"Entering Continuous Mode","body":"Look below the screen to open the Off-Screen Menu.","scene":"reveal","continuousPage":2,"action":"reveal","instruction":"Select Look Below the Screen."},
+    {"title":"Entering Continuous Mode","body":"If you have more than one specialized mode enabled, select Modes first and then Continuous Mode.","scene":"menu","continuousPage":3,"action":"continuous","instruction":"Select the highlighted Continuous Mode button."},
+    {"title":"Choosing an Action","body":"Continuous Mode has its own Off-Screen Menu.","scene":"continuous-detail","continuousPage":4,"action":"continuous-below","instruction":"Select Look Below the Screen."},
+    {"title":"Choosing an Action","body":"Choose the mouse action you want to repeat.","scene":"continuous-detail","continuousPage":5,"action":"continuous-left","instruction":"Select the highlighted Left Click button."},
+    {"title":"Left Click","body":"Hold your gaze on the first file.","scene":"continuous-detail","continuousPage":6,"action":"continuous-target","instruction":"Select the highlighted Notes.txt file."},
+    {"title":"Left Click","body":"The Left Click button appears instead of the Activator.","scene":"continuous-detail","continuousPage":7,"action":"continuous-left","instruction":"Select the highlighted Left Click button."},
+    {"title":"Left Click","body":"The first file is selected. Now look at another file.","scene":"continuous-detail","continuousPage":8,"action":"continuous-target","instruction":"Select the highlighted Ideas.txt file."},
+    {"title":"Left Click","body":"The same action is ready to use again.","scene":"continuous-detail","continuousPage":9,"action":"continuous-left","instruction":"Select the highlighted Left Click button."},
+    {"title":"Left Click","body":"The second file is selected. You do not have to reopen the menu between clicks.","scene":"continuous-detail","continuousPage":10},
+    {"title":"Changing the Action","body":"You can change actions without leaving Continuous Mode.","scene":"continuous-detail","continuousPage":11,"action":"continuous-below","instruction":"Select Look Below the Screen."},
+    {"title":"Changing the Action","body":"Left Click is currently selected. Choose Double Click to open folders.","scene":"continuous-detail","continuousPage":12,"action":"continuous-double","instruction":"Select the highlighted Double Click button."},
+    {"title":"Double Click","body":"Let’s open the Archive folder.","scene":"continuous-detail","continuousPage":13,"action":"continuous-target","instruction":"Select the highlighted Archive folder."},
+    {"title":"Double Click","body":"Double Click is now the action that appears when you hold your gaze.","scene":"continuous-detail","continuousPage":14,"action":"continuous-double","instruction":"Select the highlighted Double Click button."},
+    {"title":"Double Click","body":"The Archive folder opens. Double Click remains selected for your next target.","scene":"continuous-detail","continuousPage":15},
+    {"title":"Adjust Target","body":"When you need more precision, turn on Adjust Target from the Continuous Mode Off-Screen Menu.","scene":"continuous-detail","continuousPage":16,"action":"continuous-below","instruction":"Select Look Below the Screen."},
+    {"title":"Adjust Target","body":"Double Click stays selected. Adjust Target adds a magnified view to each selection.","scene":"continuous-detail","continuousPage":17,"action":"continuous-adjust","instruction":"Select the highlighted Adjust Target button."},
+    {"title":"Adjust Target","body":"For another example, we’re back in Documents. Your first fixation may land a little off center.","scene":"continuous-detail","continuousPage":18,"action":"continuous-target","instruction":"Select the highlighted Archive folder."},
+    {"title":"Adjust Target","body":"The larger circle lets you see the target more clearly. Refine the point before clicking.","scene":"continuous-detail","continuousPage":19,"action":"continuous-precision","instruction":"Select the highlighted spot inside the magnified circle."},
+    {"title":"Adjust Target","body":"The crosshair now marks the corrected point.","scene":"continuous-detail","continuousPage":20,"action":"continuous-double","instruction":"Select the highlighted Double Click button."},
+    {"title":"Adjust Target","body":"The Archive folder opens. Adjust Target stays enabled until you turn it off.","scene":"continuous-detail","continuousPage":21},
+    {"title":"Click on Fixation","body":"In this separate example, Left Click is selected and Adjust Target is off. With Click on Fixation enabled, holding your gaze performs the action automatically. No action button is required.","scene":"continuous-detail","continuousPage":22},
+    {"title":"Helpful Tip — Click on Fixation","body":"If you find yourself clicking things you only meant to look at, turn Click on Fixation off. You can find it under Settings > Customization > Continuous Mode.","scene":"continuous-detail","continuousPage":23,"tip":true},
+    {"title":"Other Continuous Actions","body":"The available actions depend on your settings. Click & Drag moves an item between two points. Hold & Drag follows your gaze while holding the mouse button. Right Click and Right Hold & Drag are also available options.","scene":"continuous-detail","continuousPage":24},
+    {"title":"Exiting Continuous Mode","body":"Return to our first example. When you’re finished, open the Continuous Mode Off-Screen Menu.","scene":"continuous-detail","continuousPage":25,"action":"continuous-below","instruction":"Select Look Below the Screen."},
+    {"title":"Exiting Continuous Mode","body":"Close returns you to normal interaction.","scene":"continuous-detail","continuousPage":26,"action":"continuous-close","instruction":"Select the highlighted Close button."},
+    {"title":"Practice with TD Control","body":"In real TD Control, try Continuous Mode in a harmless folder. Select two files, change to Double Click, then try Adjust Target. Close the mode when you are finished. Select Next when ready.","scene":"continuous-detail","continuousPage":27}
+  ]},
   {id:11,title:'Repeat Click Mode',summary:'Learn repeated click interaction.'}
 ];
 window.TRAINER_MENU = [

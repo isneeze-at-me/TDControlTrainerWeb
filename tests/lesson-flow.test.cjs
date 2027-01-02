@@ -1287,3 +1287,45 @@ test('delayed local voice still skips a repeated subtitle and reads new instruct
   assert.doesNotMatch(app.spoken[0],/^Left Click\./);
   assert.match(app.spoken[0],/Select the highlighted Activator/);
 });
+
+test('Chapter 10 guides all 27 Continuous Mode pages, including precise targets and automatic fixation',()=>{
+  const app=boot();app.ids.speech.click();app.button('Next').click();
+  const chapter=app.nodes().find(e=>e.className==='chapter'&&e.children[0].children[1].textContent==='10. Continuous Mode');
+  assert(!chapter.disabled);chapter.click();
+  const find=cls=>app.nodes().find(e=>e.className===cls);
+  const required=()=>app.nodes().filter(e=>e.attrs['data-continuous-action']);
+  const actions={4:'below',5:'left',6:'target',7:'left',8:'target',9:'left',11:'below',12:'double',13:'target',14:'double',16:'below',17:'adjust',18:'target',19:'precision',20:'double',25:'below',26:'close'};
+  for(let p=1;p<=27;p++){
+    assert.equal(app.progress(),'Page '+p+' of 27');
+    if(p===2){assert(app.button('Next').disabled);app.button('↓  Look Below the Screen').click();continue;}
+    if(p===3){assert(app.button('Next').disabled);app.nodes().find(e=>e.className==='tool tool-action action').click();continue;}
+    if(p===12||p===17||p===26){
+      const selected=app.nodes().filter(e=>e.attrs['data-active']==='true');
+      assert.deepEqual(selected.map(e=>e.attrs['data-icon']),p===12?['mode-left-click-dark']:p===17?['mode-double-click-dark']:['mode-fine-tune-dark','mode-double-click-dark']);
+    }
+    if(p===8||p===10){const selections=app.nodes().filter(e=>e.className==='mode-file-selection');assert.equal(selections[p===8?0:1].hidden,false);}
+    if([15,21].includes(p))assert(app.nodes().some(e=>e.attrs['data-app']==='Archive — File Explorer'));
+    if(p===19||p===20){
+      const lens=find('mode-zoom mode-adjust-target details-zoom');assert.equal(parseFloat(lens.style.width),420/12.8);
+      assert.equal(find('mode-background details-background').attrs['data-blur'],'true');
+      assert(!find('mode-background details-zoom-surface').attrs['data-blur']);
+    }
+    if(p===22){
+      assert.equal(required().length,0);assert.equal(app.timerCount(),1);
+      assert(!app.nodes().some(e=>e.attrs['data-icon']==='mode-left-click'));
+      app.tick(2650);assert.equal(app.nodes().filter(e=>e.className==='mode-file-selection')[0].hidden,false);
+      app.tick(4100);assert.equal(app.nodes().filter(e=>e.className==='mode-file-selection')[1].hidden,false);
+      app.button('Pause').click();assert.equal(app.timerCount(),0);
+      app.button('Play').click();assert.equal(app.timerCount(),1);
+    }
+    if(actions[p]){
+      assert(app.button('Next').disabled);assert.equal(required().length,1);
+      assert.equal(required()[0].attrs['data-continuous-action'],actions[p]);
+      assert(app.nodes().some(e=>e.attrs.id==='lesson-action-instruction'&&e.className==='instruction'));
+      for(const img of required()[0].children.filter(e=>e.tag==='img'))assert(fs.existsSync(path.join(__dirname,'..','public',img.attrs.src.split('?')[0])));
+      required()[0].click();
+    }else{assert(!app.button('Next').disabled);app.button('Next').click();}
+  }
+  assert.deepEqual(JSON.parse(app.storage.get(key)).completed,[10]);assert.equal(app.timerCount(),0);
+  assert.equal(app.ids.main.className,'menu-view');
+});

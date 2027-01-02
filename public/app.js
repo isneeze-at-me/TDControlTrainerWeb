@@ -414,7 +414,7 @@
     const reviewed=page.scene==='menu'&&!page.action&&tools.find(tool=>tool.id===page.highlight);
     if(page.action==='reveal')desktop.append(simulationCue('Select: Look Below the Screen'));
     else if(reviewed){scene.reviewCue=simulationCue('Review: '+reviewed.label);desktop.append(scene.reviewCue);}
-    else if(!page.modesExample&&page.scene!=='mode-demo'&&page.scene!=='interaction-details'&&!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
+    else if(!page.modesExample&&page.scene!=='mode-demo'&&page.scene!=='interaction-details'&&page.scene!=='continuous-detail'&&!Number.isInteger(page.switcherStep)&&page.scene!=='keyboard'&&!page.action&&(!hasCatVideo||page.paused)){scene.reviewCue=el('div','scene-label',page.paused?'Gaze paused (simulated)':'Practice desktop');desktop.append(scene.reviewCue);}
     const taskbar=el('div','taskbar');taskbar.setAttribute('aria-hidden','true');
     const taskItems=el('div','task-items');
     for(const [kind,label] of [['launch','▦'],['search','⌕  Search'],['folder',''],['browser',''],['mail','✉']]){
@@ -423,6 +423,7 @@
     taskbar.append(taskItems,el('span','tray','◈  ▰  2:30 PM'));
     desktop.append(taskbar);
     if(page.scene==='mode-demo'){scene.append(desktop);renderModeDemo(page,scene,desktop);return scene;}
+    if(page.scene==='continuous-detail'){scene.append(desktop);renderContinuousLesson(page,scene,desktop,perform);return scene;}
     if(page.scene==='interaction-details'){scene.append(desktop);renderInteractionDetails(page,scene,desktop,perform);return scene;}
     if(page.modesExample)desktop.append(switcherPlace(el('div','mode-menu-example','Example: only Continuous Mode enabled'),200,100,880,54));
     if(page.scene==='keyboard'){scene.append(desktop);renderKeyboard(page,scene,desktop,perform);return scene;}
@@ -457,7 +458,7 @@
         if(!page.action)scene.reviewItems.push({tool,item});
         strip.append(item);
       }
-      if(['dashboard','pause','keyboard','switcher'].includes(page.action)){
+      if(['dashboard','pause','keyboard','switcher','continuous'].includes(page.action)){
         const label=el('span','menu-action-label','Select: '+(tools.find(tool=>tool.id===page.action).label));
         label.setAttribute('aria-hidden','true');
         strip.append(label);
@@ -479,6 +480,7 @@
       if(hasCatVideo)scene.append(scene.catVideoReflow);
     }
     if(page.action==='reveal')scene.append(btn('Reveal Off-Screen Menu',()=>perform('reveal'),'reflow-action action'));
+    if(page.action==='continuous')scene.append(btn('Select Continuous Mode',()=>perform('continuous'),'reflow-action action'));
     if(page.action==='dashboard')scene.append(btn('Select Dashboard',()=>perform('dashboard'),'reflow-action action'));
     if(page.action==='switcher')scene.append(btn('Select Switcher',()=>perform('switcher'),'reflow-action action'));
     if(page.action==='keyboard')scene.append(btn('Select Keyboard',()=>perform('keyboard'),'reflow-action action'));
@@ -877,6 +879,92 @@
     ['ModifierControl','Ctrl','mode-control',57,360],['ModifierAlt','Alt','mode-alt',57,515],
     ['Info','Help','help',1223,287],['Close','Close','close',1223,433]
   ];
+  // Original Windows trainer Continuous lesson, with a manual-based guided
+  // Adjust Target extension. This is a local, simulated file window only.
+  function renderContinuousLesson(page,scene,desktop,perform){
+    const step=page.continuousPage,action=page.action?.replace('continuous-','')||'';
+    const bg=el('div','mode-background details-background'),panel=el('section','details-panel continuous-panel');
+    bg.setAttribute('aria-hidden','true');panel.setAttribute('aria-label','Continuous Mode practice diagram');
+    for(const child of Array.from(desktop.children)){desktop.removeChild(child);bg.append(child);}
+    desktop.append(bg,panel);
+    const windows=switcherWindowRenderer(bg);
+    const node=(parent,cls,x,y,w,h)=>{const n=switcherPlace(el('div',cls),x,y,w,h);parent.append(n);return n;};
+    const circle=(parent,cls,x,y,d)=>node(parent,cls,x-d/2,y-d/2,d,d);
+    function required(cls,id,label,x,y,w,h=w){
+      const b=switcherPlace(btn('',()=>perform(page.action),cls+' action'),x-w/2,y-h/2,w,h);
+      b.setAttribute('aria-label',label);b.setAttribute('data-continuous-action',id);panel.append(b);
+      scene.append(btn(label,()=>perform(page.action),'reflow-action action'));return b;
+    }
+    function icon(id,label,asset,x,y,selected=false,active=false){
+      const b=active?required('details-icon mode-continuous-tool',id,'Select '+label,x,y,64):circle(panel,'details-icon mode-continuous-tool',x,y,64);
+      b.setAttribute('data-icon',asset);b.setAttribute('aria-label',label);
+      b.setAttribute('data-active',String(selected));
+      const img=el('img');img.setAttribute('src','assets/tdcontrol/'+asset+'.svg?v=1');img.setAttribute('alt','');b.append(img);return b;
+    }
+    function menu(selected='',adjust=false){
+      node(panel,'mode-continuous-bar',300,601,680,88);
+      node(panel,'mode-continuous-divider',402,613,2,64);node(panel,'mode-continuous-divider',878,613,2,64);
+      for(const [id,label,asset,x,on] of [
+        ['help','Help','help',170,false],['adjust','Adjust Target','mode-fine-tune',344,adjust],
+        ['left','Left Click','mode-left-click',464,selected==='left'],
+        ['drag','Click & Drag','mode-drag-drop',584,false],['hold','Hold & Drag','mode-hold-drag',704,false],
+        ['double','Double Click','mode-double-click',824,selected==='double'],
+        ['pause','Pause Gaze','pause',936,false],['close','Close','close',1110,false]
+      ])icon(id,label,asset+(on?'-dark':''),x,645,on,action===id);
+    }
+    function below(){
+      const b=btn('↓  Look Below the Screen',()=>perform(page.action),'reveal action');
+      b.setAttribute('data-continuous-action','below');desktop.append(b);
+      scene.append(btn('Reveal Off-Screen Menu',()=>perform(page.action),'reflow-action action'));
+    }
+    function ring(x,y,label,d=190){return required('details-target',action,label,x,y,d);}
+    function trace(x,y){return circle(panel,'mode-trace mode-gold-trace',x,y,190);}
+    function zoom(tx,ty){
+      const d=420,lens=circle(panel,'mode-zoom mode-adjust-target details-zoom',830,320,d);
+      const copy=bg.cloneNode(true);copy.className='mode-background details-zoom-surface';
+      copy.removeAttribute('data-blur');copy.setAttribute('aria-hidden','true');
+      const scale=d/92;switcherPlace(copy,d/2-tx*scale,d/2-ty*scale,1280,720);
+      copy.style.transform='scale('+scale+')';lens.append(copy,el('span','mode-crosshair'));
+      bg.setAttribute('data-blur','true');
+    }
+    const archive=[15,16,17,21,25,26].includes(step),selected=step>=8&&step<=9?0:step>=10&&step<=12?1:-1;
+    const selections=[];
+    if(step>=4&&step!==27){
+      const win=windows.windowFrame((archive?'Archive':'Documents')+' — File Explorer',260,120,840,460,true);
+      windows.block(win,2,40,836,418,'mode-continuous-desktop');
+      windows.label(win,'Home  ›  Documents'+(archive?'  ›  Archive':''),25,47,750,45,23);
+      if(archive)windows.label(win,'This folder is empty.',160,165,520,60,23);
+      else {
+        for(const [i,label] of ['Notes.txt','Ideas.txt','Archive'].entries()){
+          const x=210+i*180;
+          if(i<2){const selection=windows.block(win,x-70,130,140,154,'mode-file-selection');selections.push(selection);selection.hidden=selected!==i;if(selection.hidden)selection.setAttribute('hidden','');}
+          windows.block(win,x-(i===2?43:34),i===2?160:155,i===2?86:68,i===2?70:88,i===2?'switcher-folder-art':'mode-file-paper');
+          windows.label(win,label,x-75,245,150,32,20,'switcher-folder-label');
+        }
+      }
+    }
+    if(action==='below'){below();return;}
+    if([5,12,17,24,26].includes(step)){menu(step===5||step===24?'':step===12?'left':'double',step===26);return;}
+    if(step===6||step===8||step===13||step===18){
+      const x=step===6?470:step===8?650:step===18?807:830;
+      ring(x,step===18?309:320,step===6?'Select Notes.txt':step===8?'Select Ideas.txt':'Select Archive folder');return;
+    }
+    if([7,9,14].includes(step)){
+      const x=step===7?470:step===9?650:830;trace(x,320);
+      icon(action,action==='left'?'Left Click':'Double Click',action==='left'?'mode-left-click':'mode-double-click',x+125,285,false,true);return;
+    }
+    if(step===19){zoom(807,309);ring(935,370,'Refine target inside enlarged view',82);return;}
+    if(step===20){zoom(830,320);icon('double','Double Click','mode-double-click',1100,285,false,true);return;}
+    if(step===22){
+      const marker=trace(370,320);
+      detailsPlayback(scene,panel,[0,2.5,4,6.5,8],(t)=>{
+        const second=t>=4,local=second?t-4:t,x=second?650:470;
+        marker.style.left=(x-100+100*Math.min(1,local)-95)/12.8+'cqw';
+        selections.forEach((n,i)=>{n.hidden=!(i===0&&t>=2.5&&t<6.5||i===1&&t>=6.5);if(n.hidden)n.setAttribute('hidden','');else n.removeAttribute('hidden');});
+        return local<2.5?(second?'Hold your gaze on Ideas.txt.':'Hold your gaze on Notes.txt.'):'The file is automatically selected.';
+      });
+    }
+  }
   function renderInteractionDetails(page,scene,desktop,perform){
     const step=page.detailsPage,action=page.action?.replace('details-','')||'';
     const bg=el('div','mode-background details-background'),panel=el('section','details-panel');
