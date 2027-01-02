@@ -1221,6 +1221,10 @@ test('Chapter 9 follows all 51 desktop lesson pages with guided actions and fixe
     if(p===42)assert(app.has('Archive (1 file)'));
     if(actions[p]){
       assert(app.button('Next').disabled);assert.equal(required().length,1);assert.equal(required()[0].attrs['data-details-action'],actions[p]);
+      const instruction=app.nodes().find(e=>e.attrs.id==='lesson-action-instruction');
+      assert(instruction&&instruction.className==='instruction'&&instruction.textContent.startsWith('Select '));
+      assert.equal(app.button('Next').attrs['aria-describedby'],'lesson-action-instruction');
+      assert(required()[0].className.includes(' action'));
       next();assert.equal(app.progress(),'Page '+p+' of 51');
       required()[0].click();
       if(p===32||p===33){
