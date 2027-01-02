@@ -606,10 +606,11 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 /* Keep the tall Scroll artwork centered within the circular button. */
 .details-icon[data-icon="mode-scroll"] img,.mode-icon[data-icon="mode-scroll"] img{position:absolute;width:54%;height:54%;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:contain;display:block}
 .details-panel button.details-icon,.details-panel button.details-target,.details-panel button.details-scroll-arrow{pointer-events:auto}
-.details-panel button.details-icon.action:not(:disabled){border:.19cqw solid #f3b51b;box-shadow:0 0 0 .38cqw #111,0 0 .85cqw #f3b51b}
+.details-panel button.details-icon.action:not(:disabled){border:.14cqw solid #636368;box-shadow:0 0 0 .234375cqw #55565be6}
+.details-panel button.details-icon.action:not(:disabled)::after,.details-panel button.details-scroll-arrow.action:not(:disabled)::after{content:"";position:absolute;inset:-.9cqw;border:.58cqw solid var(--gold);border-radius:50%;box-shadow:0 0 .8cqw #ffc94fcc,0 0 1.8cqw #ffc94f99;pointer-events:none}
 .details-panel button.details-icon::before,.details-panel button.details-target::before{content:"";position:absolute;inset:0;min-width:44px;min-height:44px;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%}
 .details-icon[data-review="true"]{outline:.32cqw solid #50d9ff;outline-offset:.58cqw}
-.details-panel button.details-target.action:not(:disabled){z-index:3;background:transparent;border:.23cqw solid #f3b51b;box-shadow:0 0 0 .38cqw #111,0 0 .85cqw #f3b51b}
+.details-panel button.details-target.action:not(:disabled){z-index:3;background:transparent;border:.48cqw solid var(--gold);box-shadow:0 0 0 .28cqw #111,0 0 .8cqw #ffc94fcc,0 0 1.4cqw #ffc94f99}
 .details-zoom{background:#173858}
 .details-zoom[data-review="true"]{outline:.32cqw solid #50d9ff;outline-offset:.38cqw}
 .details-zoom-surface{transform-origin:0 0;isolation:isolate}
@@ -633,5 +634,6 @@ main.lesson-view.scroll-layout{display:block;flex:1 0 auto;min-height:0}
 @media(forced-colors:active){
  .details-icon,.details-panel button.details-icon.action:not(:disabled),.details-panel button.details-target.action:not(:disabled),.details-anchor{border-color:Highlight;box-shadow:none}
  .details-icon[data-review="true"],.details-zoom[data-review="true"]{outline-color:Highlight}
+ .details-panel button.details-icon.action:not(:disabled)::after,.details-panel button.details-scroll-arrow.action:not(:disabled)::after{border-color:Highlight;box-shadow:none}
  .details-document-line,.details-anchor-label,.details-result-label{color:CanvasText}
 }
